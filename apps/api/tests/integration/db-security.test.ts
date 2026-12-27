@@ -58,10 +58,14 @@ describe("application role privileges", () => {
     /permission denied/i);
   });
 
-  it("cannot read or alter password hashes beyond SELECT/token_version", async () => {
-    await rejectsWith(
-      db.withoutTenant((tx) => tx.execute(sql`update users set password_hash = 'x'`)),
-    /permission denied/i);
+  it("cannot make anyone a platform administrator or delete accounts", async () => {
+    for (const statement of [
+      sql`update users set is_platform_admin = true`,
+      sql`insert into users (email, display_name, password_hash, is_platform_admin) values ('x@example.com', 'x', 'x', true)`,
+      sql`delete from users`,
+    ]) {
+      await rejectsWith(db.withoutTenant((tx) => tx.execute(statement)), /permission denied/i);
+    }
   });
 });
 

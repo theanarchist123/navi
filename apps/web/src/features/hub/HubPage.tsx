@@ -141,6 +141,11 @@ export function HubPage() {
             </Link>
           )}
           <span className="hidden font-mono text-xs font-bold text-slate-600 sm:inline dark:text-slate-300">{session?.user.displayName}</span>
+          {session?.user.isPlatformAdmin && (
+            <Link to="/users" className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#0F172A] hover:bg-slate-50 dark:border-[#334155] dark:bg-[#1E293B] dark:text-white">Users</Link>
+          )}
+          <Link to="/account" className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#0F172A] hover:bg-slate-50 dark:border-[#334155] dark:bg-[#1E293B] dark:text-white">My account</Link>
+
           <button
             onClick={async () => {
               await logout();

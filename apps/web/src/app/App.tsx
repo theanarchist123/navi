@@ -12,6 +12,9 @@ const TrustConsolePage = lazy(() => import("../features/security-console/TrustCo
 const NewSitePage = lazy(() => import("../features/provisioning/NewSitePage").then((m) => ({ default: m.NewSitePage })));
 const BoloBuildPage = lazy(() => import("../features/builder/BoloBuildPage").then((m) => ({ default: m.BoloBuildPage })));
 
+const UsersPage = lazy(() => import("../features/users/pages").then((m) => ({ default: m.UsersPage })));
+const AccountPage = lazy(() => import("../features/users/pages").then((m) => ({ default: m.AccountPage })));
+
 export function RequireAuth({ children }: { children: ReactNode }) {
   const status = useSession((s) => s.status);
   const location = useLocation();
@@ -28,6 +31,8 @@ export function AppRoutes() {
         <Route path="/opshub/bolo-build" element={<RequireAuth><BoloBuildPage /></RequireAuth>} />
         <Route path="/sites/new" element={<RequireAuth><NewSitePage /></RequireAuth>} />
         <Route path="/admin/provision" element={<RequireAuth><NewSitePage /></RequireAuth>} />
+        <Route path="/users" element={<RequireAuth><UsersPage /></RequireAuth>} />
+        <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
         <Route path="/trust" element={<RequireAuth><TrustConsolePage /></RequireAuth>} />
         <Route path="/s/:slug/*" element={<RequireAuth><SiteRoute /></RequireAuth>} />
         <Route path="/w/:slug/*" element={<RequireAuth><WebsiteRoute /></RequireAuth>} />

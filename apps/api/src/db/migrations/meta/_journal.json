@@ -64,6 +64,13 @@
       "when": 1792152000000,
       "tag": "0008_stock_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792153000000,
+      "tag": "0009_user_accounts",
+      "breakpoints": true
     }
   ]
 }

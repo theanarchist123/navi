@@ -74,7 +74,10 @@ describe("UniversalRenderer", () => {
   });
 
   it("explains modules that are enabled but not implemented", () => {
-    renderInSite(<UniversalRenderer page={pageFor(configs.service, "users")} />, { config: configs.service, permissions: allPermissions(configs.service) });
+    const page = pageFor(configs.service, "users");
+    const nodes = configs.service.modules.nodes.map((n) => (n.id === page.nodeId ? { ...n, moduleType: "auth-rbac" as const } : n));
+    const config = { ...configs.service, modules: { ...configs.service.modules, nodes } };
+    renderInSite(<UniversalRenderer page={page} />, { config, permissions: allPermissions(config) });
     expect(screen.getByRole("status")).toHaveTextContent("Not implemented yet");
   });
 });

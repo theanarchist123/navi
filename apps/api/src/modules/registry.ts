@@ -71,7 +71,7 @@ export const moduleDefinitions: readonly ModuleDefinition[] = [
     platformModule: false,
     frontendRenderer: ui("user-management"),
     backendService: svc("user-management"),
-    implementationStatus: "contract-only",
+    implementationStatus: "implemented",
   },
   {
     type: "inventory",

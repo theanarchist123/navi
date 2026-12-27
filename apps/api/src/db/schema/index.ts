@@ -54,6 +54,8 @@ export const ledgerReason = pgEnum("ledger_reason", [
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull().unique(),
+  /** Deactivated accounts cannot sign in; they are never deleted because records refer to them. */
+  isActive: boolean("is_active").notNull().default(true),
   displayName: text("display_name").notNull(),
   passwordHash: text("password_hash").notNull(),
   isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),

@@ -127,26 +127,22 @@ export async function seed(adminUrl: string, options: SeedOptions = {}): Promise
       for (const c of configs) {
         await tx.insert(s.sites).values({ id: c.siteId, slug: c.slug, name: c.name }).onConflictDoNothing({ target: s.sites.id });
       }
+      // Existing accounts are left alone: passwords, status and site roles are managed in the app.
+      const created = new Set<string>();
       for (const u of devUsers) {
-        const [existing] = await tx.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, u.email)).limit(1);
-        if (!existing) {
-          await tx
-            .insert(s.users)
-            .values({ id: u.id, email: u.email, displayName: u.name, passwordHash, isPlatformAdmin: u.platformAdmin })
-            .onConflictDoNothing();
-        } else {
-          await tx
-            .update(s.users)
-            .set({ passwordHash, isPlatformAdmin: u.platformAdmin })
-            .where(eq(s.users.id, existing.id));
-        }
+        const inserted = await tx
+          .insert(s.users)
+          .values({ id: u.id, email: u.email, displayName: u.name, passwordHash, isPlatformAdmin: u.platformAdmin })
+          .onConflictDoNothing()
+          .returning({ id: s.users.id });
+        if (inserted.length > 0) created.add(u.id);
       }
       const roleRows = await tx.select().from(s.roles);
       const roleId = new Map(roleRows.map((r) => [r.key, r.id]));
       const siteRows = await tx.select().from(s.sites);
       const siteId = new Map(siteRows.map((r) => [r.slug, r.id]));
 
-      for (const u of devUsers) {
+      for (const u of devUsers.filter((d) => created.has(d.id))) {
         for (const [slug, roleKeys] of Object.entries(u.memberships)) {
           for (const rk of roleKeys) {
             await tx

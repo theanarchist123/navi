@@ -138,6 +138,9 @@ function UserMenu({ dark, iconOnly }: { dark?: boolean; iconOnly?: boolean }) {
           {session?.user.displayName}
         </span>
       )}
+      <Link to="/account" className="underline shrink-0" title="My account">
+        {iconOnly ? "Me" : "Account"}
+      </Link>
       <button
         onClick={async () => {
           await logout();

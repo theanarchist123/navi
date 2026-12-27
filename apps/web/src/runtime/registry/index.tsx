@@ -1,3 +1,4 @@
+import { UsersModule } from "../../features/users/pages";
 import { lazy, Suspense, type ComponentType } from "react";
 import type { LayoutType, ModuleNode, ModuleType, PageDefinition } from "@opshub/contracts";
 import { SkeletonLoader } from "../../components/feedback";
@@ -38,7 +39,7 @@ const unavailable = (title: string, reason: string): ComponentType<ModuleProps> 
 export const rendererRegistry: Record<ModuleType, ComponentType<ModuleProps>> = {
   "auth-rbac": unavailable("Authentication and RBAC", "Managed by the platform; it has no page of its own."),
   "dashboard-shell": DashboardModule,
-  "user-management": unavailable("User management", "Contract defined; the user administration screens and API are not built yet."),
+  "user-management": UsersModule,
   inventory: InventoryModule,
   request: RequestsModule,
   approval: ApprovalsModule,

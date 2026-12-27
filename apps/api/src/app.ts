@@ -21,6 +21,9 @@ import {
   rollbackRequestSchema,
   updateItemPayloadSchema,
   createItemPayloadSchema,
+  changePasswordPayloadSchema,
+  createUserPayloadSchema,
+  updateUserPayloadSchema,
   receiveStockPayloadSchema,
   adjustStockPayloadSchema,
   updateRepairStatusPayloadSchema,
@@ -69,6 +72,7 @@ import { getActiveRelease, parseStoredConfig } from "./repositories/releases.js"
 import { manifest, mount } from "./routes/manifest.js";
 import * as authSvc from "./services/auth.js";
 import * as reportSvc from "./reports/service.js";
+import * as userSvc from "./services/users.js";
 import { XLSX_MIME } from "./reports/excel.js";
 import * as ops from "./services/operations.js";
 import { getWebsiteAccess, listPlatformUsers, listWebsites, updateWebsiteAccess } from "./websites/access.js";
@@ -111,7 +115,7 @@ export function createApp({ db, env, loginRateLimit = 10, log = () => undefined 
 
   const api = Router();
   // A malformed id can never match a row: answer 404 instead of letting the database reject it (500).
-  for (const name of ["itemId", "requestId", "releaseId", "jobId"]) {
+  for (const name of ["itemId", "requestId", "releaseId", "jobId", "userId"]) {
     api.param(name, (_req, _res, next, value: string) => (z.string().uuid().safeParse(value).success ? next() : next(notFound("Not found"))));
   }
   const auth = authenticate(db, env.JWT_SECRET);
@@ -180,6 +184,11 @@ export function createApp({ db, env, loginRateLimit = 10, log = () => undefined 
     await authSvc.logout(db, req.user!.id, req.requestId);
     clearAuthCookies(res);
     res.status(204).end();
+  });
+  a.post("/password", authLimiter, auth, validateBody(changePasswordPayloadSchema), async (req, res) => {
+    const issued = await authSvc.changePassword(authDeps, req.user!.id, req.body, req.requestId);
+    setAuthCookies(res, issued);
+    res.json({ data: issued.session });
   });
   a.get("/me", auth, async (req, res) => {
     res.json({ data: await authSvc.currentSession(db, req.user!, req.sessionExpiresAt!) });
@@ -307,6 +316,19 @@ export function createApp({ db, env, loginRateLimit = 10, log = () => undefined 
     } finally {
       res.end();
     }
+  });
+
+  // ---------- user accounts (platform admins)
+  const usersApi = mount(api, "/users");
+  const userActor = (req: express.Request) => ({ userId: req.user!.id, requestId: req.requestId });
+  usersApi.get("", auth, adminOnly, async (req, res) => {
+    res.json({ data: await userSvc.listUsers(db, req.user!.id) });
+  });
+  usersApi.post("", auth, adminOnly, validateBody(createUserPayloadSchema), async (req, res) => {
+    res.status(201).json({ data: await userSvc.createUser(db, userActor(req), req.body) });
+  });
+  usersApi.patch("/:userId", auth, adminOnly, validateBody(updateUserPayloadSchema), async (req, res) => {
+    res.json({ data: await userSvc.updateUser(db, userActor(req), String(req.params.userId), req.body) });
   });
 
   // ---------- hub administration (platform admins only)

@@ -11,6 +11,7 @@ import { formatDateTime, shortId, totalQuantity } from "../../lib/format";
 import { useSiteRuntime } from "../../runtime/context";
 import type { ModuleProps } from "../../runtime/registry";
 import { opsApi } from "../../services";
+import { useSession } from "../../stores/session";
 import { notify } from "../../stores/toast";
 
 const SLA_PRESETS = [
@@ -27,6 +28,7 @@ export function ApprovalsModule({ page }: ModuleProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [slaSeconds, setSlaSeconds] = useState(3600); // 1 hour standard SLA
   const canDecide = permissions.has("approval:decide");
+  const userId = useSession((s) => s.session?.user.id);
 
   const decide = async (r: RequestRecord, decision: "approved" | "rejected") => {
     setBusy(r.id);
@@ -48,7 +50,7 @@ export function ApprovalsModule({ page }: ModuleProps) {
     clearSelection: () => void,
   ) => {
     let successCount = 0;
-    for (const req of selected) {
+    for (const req of selected.filter((r) => r.requestedBy !== userId)) {
       try {
         await opsApi.decide(siteId, req.id, decision);
         successCount++;
@@ -56,7 +58,7 @@ export function ApprovalsModule({ page }: ModuleProps) {
         notify.error(`Failed to ${decision} request #${shortId(req.id)}: ${toRequestError(err).message}`);
       }
     }
-    notify.success(`Bulk operation complete: ${successCount} of ${selected.length} requests ${decision}`);
+    notify.success(`Bulk operation complete: ${successCount} of ${selected.filter((r) => r.requestedBy !== userId).length} requests ${decision}`);
     clearSelection();
     requests.reload();
   };
@@ -159,7 +161,9 @@ export function ApprovalsModule({ page }: ModuleProps) {
               key: "actions",
               header: "Decision",
               render: (r) =>
-                canDecide ? (
+                canDecide && r.requestedBy === userId ? (
+                  <span className="text-xs text-muted">Your own request: another approver must decide</span>
+                ) : canDecide ? (
                   <div className="flex gap-2">
                     <Button variant="primary" loading={busy === r.id} onClick={() => decide(r, "approved")} aria-label={`Approve request ${shortId(r.id)}`}>Approve</Button>
                     <Button disabled={busy === r.id} onClick={() => decide(r, "rejected")} aria-label={`Reject request ${shortId(r.id)}`}>Reject</Button>

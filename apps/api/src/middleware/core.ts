@@ -97,7 +97,7 @@ export function authenticate(db: Database, jwtSecret: string): RequestHandler {
         const rows = await tx.select().from(s.users).where(eq(s.users.id, claims.sub)).limit(1);
         return rows[0];
       });
-      if (!user || user.tokenVersion !== claims.tv) throw unauthorized("Session has been revoked");
+      if (!user || !user.isActive || user.tokenVersion !== claims.tv) throw unauthorized("Session has been revoked");
       req.sessionExpiresAt = new Date(claims.exp * 1000).toISOString();
       req.user = {
         id: user.id,

@@ -67,7 +67,8 @@ describe("returns", () => {
   it("never gives back more than was issued, and restocks the chosen item", async () => {
     const [first, second] = (await ops.listItems(db, actor, 1, 10)).items;
     const req = await ops.createRequest(db, actor, { lines: [{ itemId: first!.id, quantity: 3 }, { itemId: second!.id, quantity: 2 }] });
-    await ops.decideRequest(db, actor, req.id, "approved");
+    await expect(ops.decideRequest(db, actor, req.id, "approved")).rejects.toMatchObject({ code: "self_approval" });
+    await ops.decideRequest(db, { ...actor, userId: USERS.approver }, req.id, "approved");
     const { assignment } = await ops.assignMaterial(db, actor, req.id, randomUUID());
     const line = assignment.lines.find((l) => l.itemId === second!.id)!;
     const onHand = async (id: string) => (await ops.getItem(db, actor, id)).item.onHand;

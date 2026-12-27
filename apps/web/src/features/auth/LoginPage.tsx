@@ -46,6 +46,9 @@ const demoPersonas = [
   },
 ] as const;
 
+// Demo sign-in shortcuts exist in development builds only, so a deployed site publishes no password.
+const DEMO_PASSWORD = import.meta.env.DEV ? "opshub-dev-1" : "";
+
 /** Only same-app paths are honoured, so a crafted link cannot redirect a user off-site after login. */
 function safeReturnPath(v: unknown): string {
   return typeof v === "string" && /^\/(?!\/)/.test(v) && !v.startsWith("/login") ? v : "/";
@@ -75,7 +78,7 @@ export function LoginPage() {
   const selectPersona = (persona: typeof demoPersonas[number]) => {
     setSelectedPersona(persona.id);
     setValue("email", persona.email, { shouldDirty: true, shouldValidate: true });
-    setValue("password", "opshub-dev-1", { shouldDirty: true, shouldValidate: true });
+    setValue("password", DEMO_PASSWORD, { shouldDirty: true, shouldValidate: true });
   };
   const activePersona = demoPersonas.find((persona) => persona.id === selectedPersona);
 
@@ -221,6 +224,7 @@ export function LoginPage() {
               </p>
             </div>
 
+            {import.meta.env.DEV && (
             <section aria-labelledby="access-profile-title" className="mb-4">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 id="access-profile-title" className="font-['Outfit',sans-serif] text-xs font-black uppercase tracking-wide text-[#334155]">
@@ -273,6 +277,7 @@ export function LoginPage() {
                 )}
               </div>
             </section>
+            )}
 
             <form
               onSubmit={onSubmit}

@@ -8,7 +8,7 @@ import { AppError, notFound } from "../utils/errors.js";
 
 export async function listPlatformUsers(db: Database): Promise<PlatformUser[]> {
   const rows = await db.withoutTenant((tx) =>
-    tx.select({ id: s.users.id, email: s.users.email, displayName: s.users.displayName, isPlatformAdmin: s.users.isPlatformAdmin }).from(s.users).orderBy(asc(s.users.displayName)),
+    tx.select({ id: s.users.id, email: s.users.email, displayName: s.users.displayName, isPlatformAdmin: s.users.isPlatformAdmin }).from(s.users).where(eq(s.users.isActive, true)).orderBy(asc(s.users.displayName)),
   );
   return rows;
 }

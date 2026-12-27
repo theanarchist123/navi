@@ -45,3 +45,44 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
 export const loginResponseSchema = authSessionSchema;
 export type LoginResponse = AuthSession;
+
+/** New passwords. bcrypt ignores anything past 72 bytes. */
+export const newPasswordSchema = z.string().min(10, "Use at least 10 characters").max(72, "Use at most 72 characters");
+
+export const changePasswordPayloadSchema = z.object({ currentPassword: z.string().min(1, "Enter your current password"), newPassword: newPasswordSchema });
+export type ChangePasswordPayload = z.infer<typeof changePasswordPayloadSchema>;
+
+export const userMembershipInputSchema = z.object({ siteId: uuid, role: z.string().min(1) });
+export type UserMembershipInput = z.infer<typeof userMembershipInputSchema>;
+
+const displayName = z.string().trim().min(1, "Name is required").max(100);
+
+export const createUserPayloadSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  displayName,
+  password: newPasswordSchema,
+  memberships: z.array(userMembershipInputSchema).max(200).default([]),
+});
+export type CreateUserPayload = z.infer<typeof createUserPayloadSchema>;
+
+export const updateUserPayloadSchema = z.object({
+  displayName: displayName.optional(),
+  isActive: z.boolean().optional(),
+  password: newPasswordSchema.optional(),
+  memberships: z.array(userMembershipInputSchema).max(200).optional(),
+});
+export type UpdateUserPayload = z.infer<typeof updateUserPayloadSchema>;
+
+export interface ManagedUser {
+  id: string;
+  email: string;
+  displayName: string;
+  isPlatformAdmin: boolean;
+  isActive: boolean;
+  memberships: UserMembershipInput[];
+}
+
+export interface UserAdminData {
+  users: ManagedUser[];
+  sites: { id: string; name: string; roles: { id: string; name: string }[] }[];
+}

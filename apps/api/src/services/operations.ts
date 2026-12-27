@@ -304,6 +304,7 @@ async function lockRequest(tx: Tx, siteId: string, id: string) {
 export async function decideRequest(db: Database, a: Actor, requestId: string, decision: "approved" | "rejected", comment?: string): Promise<RequestRecord> {
   return db.withTenant(scope(a), async (tx) => {
     const req = await lockRequest(tx, a.siteId, requestId);
+    if (req.requestedBy === a.userId) throw new AppError(403, "self_approval", "You cannot approve or reject your own request. Ask another approver.");
     if (!canTransition(requestTransitions, req.status, decision)) {
       throw conflict("invalid_transition", `A request in status "${req.status}" cannot become "${decision}"`);
     }

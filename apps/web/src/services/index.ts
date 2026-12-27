@@ -42,6 +42,10 @@ import type {
   CreateItemPayload,
   ReceiveStockPayload,
   AdjustStockPayload,
+  ChangePasswordPayload,
+  CreateUserPayload,
+  UpdateUserPayload,
+  UserAdminData,
   DeployedWebsite,
   PlatformUser,
   WebsiteAccess,
@@ -61,6 +65,13 @@ export const authApi = {
   login: (body: LoginRequest) => call<AuthSession>(http.post("/auth/login", body)),
   logout: () => http.post("/auth/logout").then(() => undefined),
   me: () => call<AuthSession>(http.get("/auth/me")),
+  changePassword: (body: ChangePasswordPayload) => call<AuthSession>(http.post("/auth/password", body)),
+};
+
+export const usersApi = {
+  list: () => call<UserAdminData>(http.get("/users")),
+  create: (body: CreateUserPayload) => call<{ id: string }>(http.post("/users", body)),
+  update: (id: string, body: UpdateUserPayload) => call<{ id: string }>(http.patch(`/users/${id}`, body)),
 };
 
 export const modulesApi = {
