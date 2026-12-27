@@ -23,9 +23,10 @@ export function DeadZoneBanner() {
     const interval = setInterval(async () => {
       try {
         const res = await fetch("/api/v1/health", { method: "HEAD", cache: "no-store" });
-        if (!res.ok) setOfflineStatus(true);
+        // Also clears the flag, so the banner goes away once the server is back.
+        setOfflineStatus(!res.ok);
       } catch {
-        // ping failure
+        setOfflineStatus(true);
       }
     }, 15000);
 

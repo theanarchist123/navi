@@ -2,13 +2,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import bcrypt from "bcrypt";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import type { SiteConfiguration } from "@opshub/contracts";
 import { compileConfiguration } from "../../compiler/compile.js";
 import * as s from "../schema/index.js";
 import { assertLedgerBalance, seedDemoData, type DemoSummary } from "./demo-data.js";
+import { allowOwnerWrites, restoreForcedRls, SITE_TABLES, TENANT_TABLES } from "../owner-access.js";
 import { createPool } from "../scoped.js";
 import { staticSiteConfigs } from "./static-sites.js";
 
@@ -94,8 +95,8 @@ export function loadSiteConfigs(): SiteConfiguration[] {
 }
 
 /**
- * Idempotent: safe to re-run. Must run as the admin/owner role (superuser or BYPASSRLS),
- * because it writes across tenants. The application role can never do this.
+ * Idempotent: safe to re-run. Must run as the table owner or a superuser,
+ * because it writes across tenants (see owner-access.ts). The application role can never do this.
  */
 export interface SeedOptions {
   /** Adds the deterministic 120-request operational dataset (see demo-data.ts). Off by default so tests start small. */
@@ -119,6 +120,7 @@ export async function seed(adminUrl: string, options: SeedOptions = {}): Promise
     // Phase 1: Global metadata (roles, sites, users, userSiteRoles, siteReleases)
     // Runs in its own committed transaction so users and sites exist even if tenant data fails RLS.
     await db.transaction(async (tx) => {
+      await tx.execute(sql.raw(allowOwnerWrites(SITE_TABLES)));
       for (const [key, name] of Object.entries(roleNames)) {
         await tx.insert(s.roles).values({ key, name }).onConflictDoNothing({ target: s.roles.key });
       }
@@ -165,31 +167,13 @@ export async function seed(adminUrl: string, options: SeedOptions = {}): Promise
           .returning({ id: s.siteReleases.id });
         await tx.insert(s.siteActiveReleases).values({ siteId: c.siteId, releaseId: release!.id, version: 1 });
       }
+      await tx.execute(sql.raw(restoreForcedRls(SITE_TABLES)));
     });
 
     // Phase 2: Tenant data (inventory, stock ledger, demo data)
-    // Temporarily disable RLS for bulk seed insertion on cloud managed databases
-    const tablesWithRls = [
-      "inventory_items",
-      "stock_ledger",
-      "requests",
-      "request_lines",
-      "approvals",
-      "assignments",
-      "consumption_records",
-      "return_records",
-      "repair_records",
-      "audit_events",
-      "configuration_proposals",
-    ];
-    for (const t of tablesWithRls) {
-      try {
-        await pool.query(`ALTER TABLE ${t} DISABLE ROW LEVEL SECURITY`);
-      } catch {}
-    }
-
     try {
       await db.transaction(async (tx) => {
+        await tx.execute(sql.raw(allowOwnerWrites([...SITE_TABLES, ...TENANT_TABLES])));
         const siteRows = await tx.select().from(s.sites);
         const siteId = new Map(siteRows.map((r) => [r.slug, r.id]));
         for (const [slug, items] of Object.entries(demoStock)) {
@@ -205,15 +189,10 @@ export async function seed(adminUrl: string, options: SeedOptions = {}): Promise
           }
         }
         if (options.demoData) demo = await seedDemoData(tx);
+        await tx.execute(sql.raw(restoreForcedRls([...SITE_TABLES, ...TENANT_TABLES])));
       });
     } catch (phase2Err: any) {
       console.warn("Tenant demo data seed notice (users and sites remain active):", phase2Err?.message);
-    } finally {
-      for (const t of tablesWithRls) {
-        try {
-          await pool.query(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY; ALTER TABLE ${t} FORCE ROW LEVEL SECURITY;`);
-        } catch {}
-      }
     }
 
     let skusVerified = 0;

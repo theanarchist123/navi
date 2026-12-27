@@ -23,6 +23,19 @@ export const conflict = (code: string, message: string) => new AppError(409, cod
 export const notImplemented = (feature: string) =>
   new AppError(501, "not_implemented", `${feature} is not implemented yet`);
 
+// Node socket/DNS errors, plus PostgreSQL "connection exception" (08xxx), shutdown/startup (57P0x) and too many connections.
+const DB_DOWN_CODE = /^(ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EPIPE|08\w{3}|57P0[1-3]|53300)$/;
+const DB_DOWN_MESSAGE = /^(Connection terminated|timeout exceeded when trying to connect|Client has encountered a connection error)/;
+
+/** True when the database could not be reached at all (as opposed to rejecting a query). Follows wrapped causes. */
+export function isDatabaseUnavailable(err: unknown): boolean {
+  for (let cur = err, depth = 0; cur instanceof Error && depth < 5; cur = cur.cause, depth++) {
+    const code = (cur as { code?: unknown }).code;
+    if ((typeof code === "string" && DB_DOWN_CODE.test(code)) || DB_DOWN_MESSAGE.test(cur.message)) return true;
+  }
+  return false;
+}
+
 export function toApiError(err: unknown, requestId: string | undefined): { status: number; body: ApiError } {
   if (err instanceof AppError) {
     return {
@@ -37,6 +50,9 @@ export function toApiError(err: unknown, requestId: string | undefined): { statu
   }
   if (parserType === "entity.parse.failed") {
     return { status: 400, body: { code: "bad_request", message: "Malformed request body", ...(requestId ? { requestId } : {}) } };
+  }
+  if (isDatabaseUnavailable(err)) {
+    return { status: 503, body: { code: "database_unavailable", message: "The service is temporarily unavailable because its database cannot be reached. Please try again later.", ...(requestId ? { requestId } : {}) } };
   }
   return {
     status: 500,

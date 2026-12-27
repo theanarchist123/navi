@@ -37,6 +37,15 @@ describe("workflow transitions", () => {
   });
 });
 
+describe("database outages", () => {
+  it("answers 503 for connection failures, including wrapped ones, but 500 for query errors", () => {
+    const refused = Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+    expect(toApiError(new Error("Failed query", { cause: refused }), "r1")).toMatchObject({ status: 503, body: { code: "database_unavailable", requestId: "r1" } });
+    expect(toApiError(new Error("Connection terminated unexpectedly"), "r1").status).toBe(503);
+    expect(toApiError(Object.assign(new Error("duplicate key"), { code: "23505" }), "r1").status).toBe(500);
+  });
+});
+
 describe("API error serialization", () => {
   it("exposes AppError details and request id", () => {
     const { status, body } = toApiError(new AppError(409, "stale_draft", "Stale", [{ path: "x", message: "y" }]), "req-1");

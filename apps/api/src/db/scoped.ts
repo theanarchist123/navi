@@ -73,7 +73,10 @@ export class Database {
 export function createPool(connectionString: string, max = 10): pg.Pool {
   const isCloud = !connectionString.includes("localhost") && !connectionString.includes("127.0.0.1");
   const ssl = isCloud ? { rejectUnauthorized: false } : undefined;
-  return new pg.Pool({ connectionString, max, ssl });
+  const pool = new pg.Pool({ connectionString, max, ssl, connectionTimeoutMillis: 10_000 });
+  // Without a listener, an idle connection dropped by the server (restart, expiry) crashes the whole process.
+  pool.on("error", (err) => console.error(JSON.stringify({ level: "error", msg: "idle database connection lost", error: err.message })));
+  return pool;
 }
 
 export function createDatabase(connectionString: string, max = 10): Database {

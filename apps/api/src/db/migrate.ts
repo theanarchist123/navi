@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { allowOwnerWrites, restoreForcedRls, SITE_TABLES } from "./owner-access.js";
 import { createPool } from "./scoped.js";
 
 import { staticSiteConfigs } from "./seeds/static-sites.js";
@@ -102,7 +103,10 @@ export async function runMigrations(adminUrl: string, appUrl: string): Promise<v
     }
 
     // 3b. Ensure baseline roles, users, sites, releases, and memberships exist
+    // (one transaction on the pool's single connection, so a failure leaves nothing half-written)
     try {
+      await pool.query("BEGIN");
+      await pool.query(allowOwnerWrites(SITE_TABLES));
       await pool.query(`
         INSERT INTO roles (key, name) VALUES
           ('admin', 'Administrator'),
@@ -138,12 +142,14 @@ export async function runMigrations(adminUrl: string, appUrl: string): Promise<v
       // Baseline releases and active pointers for each baseline site
       for (const c of staticSiteConfigs) {
         const existingRel = await pool.query(
-          "SELECT id FROM site_releases WHERE site_id = $1 LIMIT 1",
+          "SELECT id, version FROM site_releases WHERE site_id = $1 ORDER BY version DESC LIMIT 1",
           [c.siteId]
         );
         let releaseId: string;
+        let version = 1;
         if (existingRel.rowCount && existingRel.rowCount > 0) {
           releaseId = existingRel.rows[0].id;
+          version = existingRel.rows[0].version;
         } else {
           const insertRel = await pool.query(
             `INSERT INTO site_releases (site_id, version, configuration, note, published_by)
@@ -153,11 +159,12 @@ export async function runMigrations(adminUrl: string, appUrl: string): Promise<v
           );
           releaseId = insertRel.rows[0].id;
         }
+        // Never move an existing pointer: this runs on every boot and would undo published releases.
         await pool.query(
           `INSERT INTO site_active_releases (site_id, release_id, version)
-           VALUES ($1, $2, 1)
-           ON CONFLICT (site_id) DO UPDATE SET release_id = EXCLUDED.release_id, version = 1`,
-          [c.siteId, releaseId]
+           VALUES ($1, $2, $3)
+           ON CONFLICT (site_id) DO NOTHING`,
+          [c.siteId, releaseId, version]
         );
       }
 
@@ -192,7 +199,7 @@ export async function runMigrations(adminUrl: string, appUrl: string): Promise<v
         ON CONFLICT (user_id, site_id, role_id) DO NOTHING;
       `);
 
-      // Ensure RLS allows platform administrators to see all sites and memberships
+      // Ensure RLS allows platform administrators to see all sites (except hidden system ones) and memberships
       await pool.query(`
         CREATE OR REPLACE FUNCTION is_platform_admin() RETURNS boolean LANGUAGE sql STABLE AS $$
           SELECT coalesce((SELECT is_platform_admin FROM users WHERE id = app_user_id()), false)
@@ -200,15 +207,18 @@ export async function runMigrations(adminUrl: string, appUrl: string): Promise<v
 
         DROP POLICY IF EXISTS site_visibility ON sites;
         CREATE POLICY site_visibility ON sites FOR SELECT
-          USING (is_platform_admin() OR id = app_site_id() OR id IN (SELECT site_id FROM user_site_roles WHERE user_id = app_user_id()));
+          USING ((is_platform_admin() AND NOT is_system) OR id = app_site_id() OR id IN (SELECT site_id FROM user_site_roles WHERE user_id = app_user_id()));
 
         DROP POLICY IF EXISTS membership_read ON user_site_roles;
         CREATE POLICY membership_read ON user_site_roles FOR SELECT
           USING (is_platform_admin() OR user_id = app_user_id() OR site_id = app_site_id());
       `);
 
+      await pool.query(restoreForcedRls(SITE_TABLES));
+      await pool.query("COMMIT");
       console.log("Baseline fleet sites, releases, and user roles verified.");
     } catch (adminErr: any) {
+      await pool.query("ROLLBACK");
       console.warn("Notice ensuring baseline metadata:", adminErr?.message);
     }
 
