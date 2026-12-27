@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
-import { and, asc, count, desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import type {
   Assignment,
   ConsumptionRecord,
@@ -103,10 +103,13 @@ const toConsumption = (r: typeof s.consumptionRecords.$inferSelect): Consumption
   createdAt: r.createdAt.toISOString(),
 });
 
-const toReturn = (r: typeof s.returnRecords.$inferSelect): ReturnRecord => ({
+const toReturn = (r: typeof s.returnRecords.$inferSelect, item?: { sku: string; name: string } | null): ReturnRecord => ({
   id: r.id,
   siteId: r.siteId,
   assignmentId: r.assignmentId,
+  requestLineId: r.requestLineId,
+  sku: item?.sku ?? null,
+  name: item?.name ?? null,
   quantity: r.quantity,
   status: r.status,
   createdAt: r.createdAt.toISOString(),
@@ -138,7 +141,7 @@ export async function getItem(db: Database, a: Actor, itemId: string) {
     const ledger = await tx.select().from(s.stockLedger).where(eq(s.stockLedger.itemId, itemId)).orderBy(desc(s.stockLedger.createdAt)).limit(50);
     return {
       item: toStockItem(row, await activeConfig(tx, a.siteId)),
-      ledger: ledger.map((l) => ({ id: l.id, delta: l.delta, balanceAfter: l.balanceAfter, reason: l.reason, refType: l.refType, refId: l.refId, createdAt: l.createdAt.toISOString() })),
+      ledger: ledger.map((l) => ({ id: l.id, delta: l.delta, balanceAfter: l.balanceAfter, reason: l.reason, note: l.note, refType: l.refType, refId: l.refId, createdAt: l.createdAt.toISOString() })),
     };
   });
 }
@@ -164,7 +167,7 @@ export async function getRequest(db: Database, a: Actor, id: string): Promise<Re
 
 export async function listAssignments(db: Database, a: Actor): Promise<Assignment[]> {
   return db.withTenant(scope(a), async (tx) => {
-    const rows = await tx.select().from(s.assignments).where(eq(s.assignments.siteId, a.siteId)).orderBy(desc(s.assignments.createdAt)).limit(100);
+    const rows = await tx.select().from(s.assignments).where(eq(s.assignments.siteId, a.siteId)).orderBy(desc(s.assignments.createdAt));
     const lines = await linesFor(tx, a.siteId, rows.map((r) => r.requestId));
     return rows.map((r) => toAssignment(r, lines.get(r.requestId) ?? []));
   });
@@ -204,22 +207,90 @@ export async function createRequest(
   });
 }
 
-/** Sets (or clears, with null) configured field values on an item. Hidden fields' stored values are untouched. */
-export async function updateItemExtras(db: Database, a: Actor, itemId: string, extras: Record<string, unknown>): Promise<StockItem> {
+async function lockItem(tx: Tx, siteId: string, itemId: string) {
+  const [row] = await tx.select().from(s.inventoryItems).where(and(eq(s.inventoryItems.siteId, siteId), eq(s.inventoryItems.id, itemId))).for("update");
+  if (!row) throw notFound("Item not found");
+  return row;
+}
+
+export async function createItem(
+  db: Database,
+  a: Actor,
+  input: { sku: string; name: string; unit: string; reorderLevel: number; openingQuantity: number; extras?: Record<string, unknown> | undefined },
+): Promise<StockItem> {
+  return db.withTenant(scope(a), async (tx) => {
+    const active = await getActiveRelease(tx, a.siteId);
+    if (!active) throw conflict("no_active_release", "Site has no active configuration release");
+    const cfg = parseStoredConfig(active.configuration);
+    const extras = validateExtras(cfg, "inventory_item", input.extras, { requireAll: true });
+    // Serialises concurrent creates so two SKUs differing only in case cannot both be inserted.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`sku:${a.siteId}:${input.sku.toLowerCase()}`}))`);
+    const [taken] = await tx.select({ id: s.inventoryItems.id }).from(s.inventoryItems).where(and(eq(s.inventoryItems.siteId, a.siteId), sql`lower(${s.inventoryItems.sku}) = lower(${input.sku})`));
+    if (taken) throw conflict("duplicate_sku", `An item with SKU "${input.sku}" already exists`);
+    const [row] = await tx
+      .insert(s.inventoryItems)
+      .values({ siteId: a.siteId, sku: input.sku, name: input.name, unit: input.unit, reorderLevel: input.reorderLevel, onHand: input.openingQuantity, extras })
+      .returning();
+    if (input.openingQuantity > 0) {
+      await tx.insert(s.stockLedger).values({ siteId: a.siteId, itemId: row!.id, delta: input.openingQuantity, balanceAfter: input.openingQuantity, reason: "opening-balance", refType: "item", refId: row!.id, actorId: a.userId, configVersion: active.version });
+    }
+    await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "item.created", entityType: "inventory_item", entityId: row!.id, metadata: { sku: input.sku, openingQuantity: input.openingQuantity }, configVersion: active.version, requestId: a.requestId });
+    return toStockItem(row!, cfg);
+  });
+}
+
+/** Goods received. Retrying with the same Idempotency-Key cannot add the stock twice. */
+export async function receiveStock(db: Database, a: Actor, itemId: string, input: { quantity: number; note?: string | undefined }, idempotencyKey: string): Promise<{ item: StockItem; replayed: boolean }> {
+  return db.withTenant(scope(a), async (tx) => {
+    const { value, replayed } = await idempotent(tx, a, idempotencyKey, "stock.receive", { itemId, ...input }, async () => {
+      await lockItem(tx, a.siteId, itemId);
+      const [row] = await tx.update(s.inventoryItems).set({ onHand: sql`${s.inventoryItems.onHand} + ${input.quantity}`, updatedAt: new Date() }).where(eq(s.inventoryItems.id, itemId)).returning();
+      const active = await getActiveRelease(tx, a.siteId);
+      await tx.insert(s.stockLedger).values({ siteId: a.siteId, itemId, delta: input.quantity, balanceAfter: row!.onHand, reason: "receipt", refType: "receipt", refId: randomUUID(), actorId: a.userId, configVersion: active?.version ?? null, note: input.note || null });
+      await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "stock.received", entityType: "inventory_item", entityId: itemId, metadata: { quantity: input.quantity }, configVersion: active?.version, requestId: a.requestId });
+      return toStockItem(row!, active ? parseStoredConfig(active.configuration) : null);
+    });
+    return { item: value, replayed };
+  });
+}
+
+/** Sets stock to a physically counted quantity; the difference is written to the ledger with the reason. */
+export async function adjustStock(db: Database, a: Actor, itemId: string, input: { countedQuantity: number; note: string }): Promise<StockItem> {
+  return db.withTenant(scope(a), async (tx) => {
+    const current = await lockItem(tx, a.siteId, itemId);
+    const delta = input.countedQuantity - current.onHand;
+    if (delta === 0) throw conflict("no_change", `Stock is already ${current.onHand}`);
+    const [row] = await tx.update(s.inventoryItems).set({ onHand: input.countedQuantity, updatedAt: new Date() }).where(eq(s.inventoryItems.id, itemId)).returning();
+    const active = await getActiveRelease(tx, a.siteId);
+    await tx.insert(s.stockLedger).values({ siteId: a.siteId, itemId, delta, balanceAfter: input.countedQuantity, reason: "adjustment", refType: "adjustment", refId: randomUUID(), actorId: a.userId, configVersion: active?.version ?? null, note: input.note });
+    await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "stock.adjusted", entityType: "inventory_item", entityId: itemId, metadata: { from: current.onHand, to: input.countedQuantity, note: input.note }, configVersion: active?.version, requestId: a.requestId });
+    return toStockItem(row!, active ? parseStoredConfig(active.configuration) : null);
+  });
+}
+
+/** Edits item details and sets (or clears, with null) configured field values. Hidden fields' stored values are untouched. */
+export async function updateItem(
+  db: Database,
+  a: Actor,
+  itemId: string,
+  input: { name?: string | undefined; unit?: string | undefined; reorderLevel?: number | undefined; extras?: Record<string, unknown> | undefined },
+): Promise<StockItem> {
   return db.withTenant(scope(a), async (tx) => {
     const active = await getActiveRelease(tx, a.siteId);
     if (!active) throw conflict("no_active_release", "Site has no active configuration release");
     const cfg = parseStoredConfig(active.configuration);
     const [row] = await tx.select().from(s.inventoryItems).where(and(eq(s.inventoryItems.siteId, a.siteId), eq(s.inventoryItems.id, itemId))).for("update");
     if (!row) throw notFound("Item not found");
-    const cleaned = validateExtras(cfg, "inventory_item", extras, { requireAll: false, allowClear: true });
+    const cleaned = validateExtras(cfg, "inventory_item", input.extras, { requireAll: false, allowClear: true });
     const merged: Record<string, unknown> = { ...(row.extras as Record<string, unknown>) };
     for (const [k, v] of Object.entries(cleaned)) {
       if (v === null) delete merged[k];
       else merged[k] = v;
     }
-    const [updated] = await tx.update(s.inventoryItems).set({ extras: merged, updatedAt: new Date() }).where(eq(s.inventoryItems.id, itemId)).returning();
-    await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "item.fields-updated", entityType: "inventory_item", entityId: itemId, metadata: { keys: Object.keys(cleaned) }, configVersion: active.version, requestId: a.requestId });
+    const details = { name: input.name, unit: input.unit, reorderLevel: input.reorderLevel };
+    const [updated] = await tx.update(s.inventoryItems).set({ ...details, extras: merged, updatedAt: new Date() }).where(eq(s.inventoryItems.id, itemId)).returning();
+    const changed = [...Object.entries(details).filter(([, v]) => v !== undefined).map(([k]) => k), ...Object.keys(cleaned)];
+    await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "item.updated", entityType: "inventory_item", entityId: itemId, metadata: { keys: changed }, configVersion: active.version, requestId: a.requestId });
     return toStockItem(updated!, cfg);
   });
 }
@@ -315,13 +386,13 @@ export async function recordConsumption(db: Database, a: Actor, assignmentId: st
     const [assignment] = await tx.select().from(s.assignments).where(and(eq(s.assignments.siteId, a.siteId), eq(s.assignments.id, assignmentId)));
     if (!assignment) throw notFound("Assignment not found");
     const [{ used } = { used: 0 }] = await tx.select({ used: sql<number>`coalesce(sum(${s.consumptionRecords.quantity}), 0)::int` }).from(s.consumptionRecords).where(eq(s.consumptionRecords.assignmentId, assignmentId));
-    if (used + quantity > assignment.quantity) {
-      throw conflict("over_consumption", `Only ${assignment.quantity - used} unit(s) remain unconsumed on this assignment`);
+    // Units already sent back (or waiting for inspection) can no longer be consumed.
+    const returned = sumQuantity(await openReturns(tx, a.siteId, assignmentId));
+    if (used + returned + quantity > assignment.quantity) {
+      throw conflict("over_consumption", `Only ${assignment.quantity - used - returned} unit(s) remain unconsumed on this assignment`);
     }
     const [row] = await tx.insert(s.consumptionRecords).values({ siteId: a.siteId, assignmentId, quantity, recordedBy: a.userId }).returning();
-    if (used + quantity === assignment.quantity) {
-      await tx.update(s.requests).set({ status: "fulfilled", updatedAt: new Date(), statusChangedAt: new Date() }).where(and(eq(s.requests.id, assignment.requestId), eq(s.requests.status, "assigned")));
-    }
+    if (used + returned + quantity === assignment.quantity) await markFulfilled(tx, assignment.requestId);
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "consumption.recorded", entityType: "consumption", entityId: row!.id, metadata: { assignmentId, quantity }, configVersion: (await getActiveRelease(tx, a.siteId))?.version, requestId: a.requestId });
     return toConsumption(row!);
   });
@@ -340,26 +411,55 @@ export async function listReturns(db: Database, a: Actor, page: number, pageSize
   return db.withTenant(scope(a), async (tx) => {
     const [{ total } = { total: 0 }] = await tx.select({ total: count() }).from(s.returnRecords).where(eq(s.returnRecords.siteId, a.siteId));
     const rows = await tx.select().from(s.returnRecords).where(eq(s.returnRecords.siteId, a.siteId)).orderBy(desc(s.returnRecords.createdAt)).limit(pageSize).offset((page - 1) * pageSize);
-    return { items: rows.map(toReturn), page, pageSize, total };
+    const lineIds = rows.flatMap((r) => (r.requestLineId ? [r.requestLineId] : []));
+    const items = lineIds.length
+      ? await tx
+          .select({ lineId: s.requestLines.id, sku: s.inventoryItems.sku, name: s.inventoryItems.name })
+          .from(s.requestLines)
+          .innerJoin(s.inventoryItems, eq(s.inventoryItems.id, s.requestLines.itemId))
+          .where(and(eq(s.requestLines.siteId, a.siteId), inArray(s.requestLines.id, lineIds)))
+      : [];
+    const byLine = new Map(items.map((i) => [i.lineId, i]));
+    return { items: rows.map((r) => toReturn(r, byLine.get(r.requestLineId ?? ""))), page, pageSize, total };
   });
 }
 
-export async function createReturn(db: Database, a: Actor, input: { assignmentId: string; quantity: number }): Promise<ReturnRecord> {
+const sumQuantity = (rows: { quantity: number }[]) => rows.reduce((n, r) => n + r.quantity, 0);
+
+/** Returns that still count against an assignment (everything not rejected). */
+const openReturns = (tx: Tx, siteId: string, assignmentId: string) =>
+  tx.select().from(s.returnRecords).where(and(eq(s.returnRecords.siteId, siteId), eq(s.returnRecords.assignmentId, assignmentId), ne(s.returnRecords.status, "rejected")));
+
+const markFulfilled = (tx: Tx, requestId: string) =>
+  tx.update(s.requests).set({ status: "fulfilled", updatedAt: new Date(), statusChangedAt: new Date() }).where(and(eq(s.requests.id, requestId), eq(s.requests.status, "assigned")));
+
+export async function createReturn(db: Database, a: Actor, input: { assignmentId: string; requestLineId?: string | undefined; quantity: number }): Promise<ReturnRecord> {
   return db.withTenant(scope(a), async (tx) => {
+    // Same lock as consumption, so concurrent returns and usage cannot both claim the same units.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${input.assignmentId}))`);
     const [assignment] = await tx.select().from(s.assignments).where(and(eq(s.assignments.siteId, a.siteId), eq(s.assignments.id, input.assignmentId)));
     if (!assignment) throw notFound("Assignment not found");
-    if (input.quantity > assignment.quantity) {
-      throw conflict("invalid_quantity", `Return quantity (${input.quantity}) cannot exceed assignment quantity (${assignment.quantity})`);
+    const lines = (await linesFor(tx, a.siteId, [assignment.requestId])).get(assignment.requestId) ?? [];
+    if (!input.requestLineId && lines.length > 1) throw new AppError(422, "line_required", "This assignment has several items. Choose which one is being returned.");
+    const line = input.requestLineId ? lines.find((l) => l.id === input.requestLineId) : lines[0];
+    if (!line) throw notFound("That item is not part of this assignment");
+    const earlier = await openReturns(tx, a.siteId, assignment.id);
+    const [{ used } = { used: 0 }] = await tx.select({ used: sql<number>`coalesce(sum(${s.consumptionRecords.quantity}), 0)::int` }).from(s.consumptionRecords).where(eq(s.consumptionRecords.assignmentId, assignment.id));
+    const onThisLine = sumQuantity(earlier.filter((r) => (r.requestLineId ?? lines[0]!.id) === line.id));
+    const available = Math.max(0, Math.min(line.quantity - onThisLine, assignment.quantity - used - sumQuantity(earlier)));
+    if (input.quantity > available) {
+      throw conflict("invalid_quantity", `Only ${available} unit(s) of ${line.sku} can still be returned from this assignment`);
     }
     const [row] = await tx.insert(s.returnRecords).values({
       siteId: a.siteId,
       assignmentId: input.assignmentId,
+      requestLineId: line.id,
       quantity: input.quantity,
       status: "initiated",
       createdBy: a.userId,
     }).returning();
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "return.initiated", entityType: "return", entityId: row!.id, metadata: { assignmentId: input.assignmentId, quantity: input.quantity }, requestId: a.requestId });
-    return toReturn(row!);
+    return toReturn(row!, line);
   });
 }
 
@@ -374,7 +474,7 @@ export async function updateReturnStatus(db: Database, a: Actor, returnId: strin
       const [assignment] = await tx.select().from(s.assignments).where(and(eq(s.assignments.siteId, a.siteId), eq(s.assignments.id, ret.assignmentId)));
       if (!assignment) throw notFound("Associated assignment not found");
       const lines = (await linesFor(tx, a.siteId, [assignment.requestId])).get(assignment.requestId) ?? [];
-      const targetItemId = lines[0]?.itemId;
+      const targetItemId = (ret.requestLineId ? lines.find((l) => l.id === ret.requestLineId) : lines[0])?.itemId;
       if (!targetItemId) throw notFound("Associated request line item not found");
       const [item] = await tx
         .update(s.inventoryItems)
@@ -394,6 +494,13 @@ export async function updateReturnStatus(db: Database, a: Actor, returnId: strin
       });
     }
     const [updated] = await tx.update(s.returnRecords).set({ status: toStatus, updatedAt: new Date() }).where(and(eq(s.returnRecords.siteId, a.siteId), eq(s.returnRecords.id, returnId))).returning();
+    if (toStatus === "restocked") {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ret.assignmentId}))`);
+      const [assignment] = await tx.select().from(s.assignments).where(eq(s.assignments.id, ret.assignmentId));
+      const [{ used } = { used: 0 }] = await tx.select({ used: sql<number>`coalesce(sum(${s.consumptionRecords.quantity}), 0)::int` }).from(s.consumptionRecords).where(eq(s.consumptionRecords.assignmentId, ret.assignmentId));
+      const restocked = sumQuantity((await openReturns(tx, a.siteId, ret.assignmentId)).filter((r) => r.status === "restocked"));
+      if (assignment && used + restocked >= assignment.quantity) await markFulfilled(tx, assignment.requestId);
+    }
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: `return.${toStatus}`, entityType: "return", entityId: returnId, requestId: a.requestId });
     return toReturn(updated!);
   });

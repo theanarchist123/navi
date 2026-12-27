@@ -85,7 +85,7 @@ export function ReturnsModule({ page, layout }: ModuleProps) {
                   <StatusBadge status={r.status} />
                 </div>
                 <p className="text-xs text-muted">
-                  Assignment #{shortId(r.assignmentId)} · Qty: {r.quantity}
+                  {r.sku ? `${r.sku} · ` : ""}Assignment #{shortId(r.assignmentId)} · Qty: {r.quantity}
                 </p>
                 <p className="text-xs text-muted">{formatDateTime(r.createdAt)}</p>
                 {canProcess && next.length > 0 && (
@@ -110,6 +110,7 @@ export function ReturnsModule({ page, layout }: ModuleProps) {
           columns={[
             { key: "id", header: "Return ID", render: (r) => <span className="font-medium">#{shortId(r.id)}</span> },
             { key: "assignment", header: "Assignment", render: (r) => (r.assignmentId ? `#${shortId(r.assignmentId)}` : "Direct Return") },
+            { key: "item", header: "Item", render: (r) => (r.sku ? `${r.sku} · ${r.name}` : "—") },
             { key: "qty", header: "Quantity", align: "right", render: (r) => `${r.quantity} items` },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
             { key: "created", header: "Initiated", render: (r) => formatDateTime(r.createdAt) },
@@ -168,6 +169,8 @@ function ReturnForm({ siteId, onDone }: { siteId: string; onDone: () => void }) 
     defaultValues: { quantity: 1 },
   });
   const { errors, isSubmitting } = form.formState;
+  const assignmentId = form.watch("assignmentId");
+  const lines = assignments.data?.find((a) => a.id === assignmentId)?.lines ?? [];
 
   const submit = form.handleSubmit(async (values) => {
     try {
@@ -188,15 +191,25 @@ function ReturnForm({ siteId, onDone }: { siteId: string; onDone: () => void }) 
           <SelectField
             label="Assigned Material"
             error={errors.assignmentId?.message}
-            {...form.register("assignmentId")}
+            {...form.register("assignmentId", { onChange: () => form.setValue("requestLineId", undefined) })}
           >
             <option value="">Select an assignment to return…</option>
             {assignments.data.map((a) => (
               <option key={a.id} value={a.id}>
-                #{shortId(a.id)} (qty: {a.quantity})
+                #{shortId(a.id)} · {a.lines?.length ? a.lines.map((l) => `${l.quantity} × ${l.sku}`).join(", ") : `qty: ${a.quantity}`}
               </option>
             ))}
           </SelectField>
+          {lines.length > 1 && (
+            <SelectField label="Item being returned" error={errors.requestLineId?.message} {...form.register("requestLineId", { setValueAs: (v: string) => v || undefined })}>
+              <option value="">Select an item…</option>
+              {lines.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.sku} · {l.name} (issued {l.quantity})
+                </option>
+              ))}
+            </SelectField>
+          )}
           <TextField
             label="Quantity to return"
             type="number"

@@ -12,10 +12,8 @@ import {
   Volume2,
   VolumeX,
   X,
-  Zap,
 } from "lucide-react";
 import { useActivityStore, type ActivityEvent } from "../../stores/activityFeed";
-import { Button } from "../ui";
 
 interface Props {
   isOpen: boolean;
@@ -23,7 +21,7 @@ interface Props {
 }
 
 export function OperationsFeedDrawer({ isOpen, onClose }: Props) {
-  const { events, streaming, soundEnabled, markAllRead, clearAll, toggleStreaming, toggleSound, addEvent } =
+  const { events, streaming, soundEnabled, markAllRead, clearAll, toggleStreaming, toggleSound } =
     useActivityStore();
   const [filter, setFilter] = useState<"all" | "alert" | "stock" | "workflow">("all");
 
@@ -55,16 +53,6 @@ export function OperationsFeedDrawer({ isOpen, onClose }: Props) {
     return `${Math.floor(diff / 3600)}h ago`;
   };
 
-  const handleSimulateEvent = () => {
-    addEvent({
-      category: "alert",
-      title: "Manual Test Alert",
-      description: "High priority telemetry ping triggered by operator console",
-      severity: "warning",
-      actor: "operator@opshub.local",
-    });
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200" onClick={onClose}>
       <aside
@@ -85,7 +73,7 @@ export function OperationsFeedDrawer({ isOpen, onClose }: Props) {
                 <Radio className="h-4 w-4 text-[#2563EB] dark:text-[#FBBC04]" /> Operations Radar
               </h2>
               <p className="font-mono text-[10px] text-slate-500">
-                {streaming ? "REAL-TIME TELEMETRY FEED (ACTIVE)" : "STREAM PAUSED"}
+                {streaming ? "ACTIVITY FEED" : "STREAM PAUSED"}
               </p>
             </div>
           </div>
@@ -210,15 +198,6 @@ export function OperationsFeedDrawer({ isOpen, onClose }: Props) {
           )}
         </ul>
 
-        {/* Drawer Footer with Simulator Button */}
-        <div className="border-t-2 border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60 flex items-center justify-between">
-          <Button variant="secondary" onClick={handleSimulateEvent} className="h-8 gap-1.5 text-xs">
-            <Zap className="h-3.5 w-3.5 text-[#FBBC04]" /> Ping Test Event
-          </Button>
-          <span className="font-mono text-[10px] font-bold text-slate-500">
-            {events.length} events logged
-          </span>
-        </div>
       </aside>
     </div>
   );

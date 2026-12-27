@@ -132,12 +132,8 @@ export function DashboardModule({ page }: ModuleProps) {
   const totalRequests = requests.data?.total ?? 0;
   const pendingApprovals = requests.data?.items.filter((r) => r.status === "submitted").length ?? 0;
   const approvedRequests = requests.data?.items.filter((r) => r.status === "approved").length ?? 0;
-  const fulfilledRequests =
-    requests.data?.items.filter((r) => r.status === "fulfilled" || r.status === "assigned").length ?? 0;
-
-  // Realistic SLA calculation
-  const slaCompliancePercent =
-    totalRequests > 0 ? Math.min(100, Math.max(75, Math.round(100 - (pendingApprovals / Math.max(1, totalRequests)) * 18))) : 98;
+  const issuedRequests = requests.data?.items.filter((r) => r.status === "assigned").length ?? 0;
+  const fulfilledRequests = requests.data?.items.filter((r) => r.status === "fulfilled").length ?? 0;
 
   const handleExcelExport = async () => {
     try {
@@ -180,9 +176,6 @@ export function DashboardModule({ page }: ModuleProps) {
           </div>
           <div className="flex items-center gap-6 overflow-x-auto text-[11px] text-slate-600 dark:text-slate-300">
             <span>
-              STATUS: <strong className="text-emerald-600 dark:text-emerald-400">OPTIMAL (100% RLS ISOLATION)</strong>
-            </span>
-            <span>
               SITE: <strong className="text-[#0F172A] dark:text-white">{config.name}</strong>
             </span>
             <span>
@@ -190,9 +183,6 @@ export function DashboardModule({ page }: ModuleProps) {
             </span>
             <span>
               STOCK REORDER ALERTS: <strong className="text-rose-600 dark:text-rose-400">{belowReorder}</strong>
-            </span>
-            <span>
-              SLA INDEX: <strong className="text-emerald-600 dark:text-emerald-400">{slaCompliancePercent}%</strong>
             </span>
           </div>
         </div>
@@ -239,22 +229,16 @@ export function DashboardModule({ page }: ModuleProps) {
       </div>
 
       {/* Executive Gauges & Pipeline Funnel */}
-      <div className="mb-6 grid gap-4 lg:grid-cols-3">
-        {/* Gauge 1: SLA Compliance */}
-        <CircularGauge
-          percentage={slaCompliancePercent}
-          label="SLA Compliance"
-          sublabel="Decisions within threshold"
-          color={slaCompliancePercent > 90 ? "#34A853" : "#FBBC04"}
-        />
-
-        {/* Gauge 2: Stock Health */}
-        <CircularGauge
-          percentage={healthyStockPercent}
-          label="Inventory Health"
-          sublabel="Stock above minimum buffer"
-          color={healthyStockPercent > 80 ? "#34A853" : "#EA4335"}
-        />
+      <div className="mb-6 grid gap-4 lg:grid-cols-2">
+        {/* Stock Health */}
+        {items.data && (
+          <CircularGauge
+            percentage={healthyStockPercent}
+            label="Inventory Health"
+            sublabel="Stock above minimum buffer"
+            color={healthyStockPercent > 80 ? "#34A853" : "#EA4335"}
+          />
+        )}
 
         {/* Quick-Action Pad */}
         <div className="devfest-card p-4 flex flex-col justify-between">
@@ -323,11 +307,11 @@ export function DashboardModule({ page }: ModuleProps) {
           </div>
 
           <div className="rounded-xl border-2 border-[#1E293B] bg-indigo-50/50 p-3.5 dark:border-[#334155] dark:bg-indigo-950/20">
-            <span className="font-mono text-[10px] font-bold uppercase text-slate-500">Stage 3 · In Transit</span>
+            <span className="font-mono text-[10px] font-bold uppercase text-slate-500">Stage 3 · Issued</span>
             <p className="mt-1 font-['Outfit',sans-serif] text-2xl font-black text-[#4F46E5] dark:text-[#818CF8]">
-              {Math.max(0, totalRequests - pendingApprovals - approvedRequests - fulfilledRequests)}
+              {issuedRequests}
             </p>
-            <p className="font-mono text-[10px] text-slate-500">Issued to field</p>
+            <p className="font-mono text-[10px] text-slate-500">Stock handed out</p>
           </div>
 
           <div className="rounded-xl border-2 border-[#1E293B] bg-emerald-50/50 p-3.5 dark:border-[#334155] dark:bg-emerald-950/20">

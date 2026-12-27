@@ -38,7 +38,10 @@ import type {
   StockItem,
   StockSummary,
   TrustCheckResult,
-  UpdateItemFieldsPayload,
+  UpdateItemPayload,
+  CreateItemPayload,
+  ReceiveStockPayload,
+  AdjustStockPayload,
   DeployedWebsite,
   PlatformUser,
   WebsiteAccess,
@@ -76,14 +79,31 @@ export const sitesApi = {
 
 export interface ItemDetail {
   item: StockItem;
-  ledger: { id: string; delta: number; balanceAfter: number; reason: string; refType: string | null; refId: string | null; createdAt: string }[];
+  ledger: { id: string; delta: number; balanceAfter: number; reason: string; note?: string | null; refType: string | null; refId: string | null; createdAt: string }[];
+}
+
+/** The API caps a page at 100 rows. Screens filter, total and chart client-side, so they need every row. */
+async function allPages<T>(url: string): Promise<PaginatedResponse<T>> {
+  const get = (page: number) => call<PaginatedResponse<T>>(http.get(url, { params: { page, pageSize: 100 } }));
+  const first = await get(1);
+  const items = [...first.items];
+  for (let page = 2; items.length < first.total; page++) {
+    const next = await get(page);
+    if (next.items.length === 0) break;
+    items.push(...next.items);
+  }
+  return { ...first, items };
 }
 
 export const opsApi = {
-  items: (siteId: string, page = 1) => call<PaginatedResponse<StockItem>>(http.get(`/sites/${siteId}/inventory`, { params: { page, pageSize: 50 } })),
+  items: (siteId: string) => allPages<StockItem>(`/sites/${siteId}/inventory`),
+  createItem: (siteId: string, body: CreateItemPayload) => call<StockItem>(http.post(`/sites/${siteId}/inventory`, body)),
+  receiveStock: (siteId: string, id: string, body: ReceiveStockPayload, idempotencyKey: string) =>
+    call<StockItem>(http.post(`/sites/${siteId}/inventory/${id}/receive`, body, { headers: { "Idempotency-Key": idempotencyKey } })),
+  adjustStock: (siteId: string, id: string, body: AdjustStockPayload) => call<StockItem>(http.post(`/sites/${siteId}/inventory/${id}/adjust`, body)),
   item: (siteId: string, id: string) => call<ItemDetail>(http.get(`/sites/${siteId}/inventory/${id}`)),
-  updateItemFields: (siteId: string, id: string, body: UpdateItemFieldsPayload) => call<StockItem>(http.patch(`/sites/${siteId}/inventory/${id}`, body)),
-  requests: (siteId: string, page = 1) => call<PaginatedResponse<RequestRecord>>(http.get(`/sites/${siteId}/requests`, { params: { page, pageSize: 100 } })),
+  updateItem: (siteId: string, id: string, body: UpdateItemPayload) => call<StockItem>(http.patch(`/sites/${siteId}/inventory/${id}`, body)),
+  requests: (siteId: string) => allPages<RequestRecord>(`/sites/${siteId}/requests`),
   createRequest: (siteId: string, body: CreateRequestPayload) => call<RequestRecord>(http.post(`/sites/${siteId}/requests`, body)),
   decide: (siteId: string, id: string, decision: "approved" | "rejected", comment?: string) =>
     call<RequestRecord>(http.post(`/sites/${siteId}/requests/${id}/decision`, { decision, comment })),
@@ -92,14 +112,12 @@ export const opsApi = {
     call<Assignment>(http.post(`/sites/${siteId}/assignments`, { requestId }, { headers: { "Idempotency-Key": idempotencyKey } })),
   recordConsumption: (siteId: string, body: RecordConsumptionPayload) =>
     call<ConsumptionRecord>(http.post(`/sites/${siteId}/consumption`, body)),
-  returns: (siteId: string, page = 1) =>
-    call<PaginatedResponse<ReturnRecord>>(http.get(`/sites/${siteId}/returns`, { params: { page, pageSize: 100 } })),
+  returns: (siteId: string) => allPages<ReturnRecord>(`/sites/${siteId}/returns`),
   createReturn: (siteId: string, body: CreateReturnPayload) =>
     call<ReturnRecord>(http.post(`/sites/${siteId}/returns`, body)),
   updateReturnStatus: (siteId: string, returnId: string, status: ReturnStatus) =>
     call<ReturnRecord>(http.patch(`/sites/${siteId}/returns/${returnId}/status`, { status })),
-  repairs: (siteId: string, page = 1) =>
-    call<PaginatedResponse<RepairRecord>>(http.get(`/sites/${siteId}/repairs`, { params: { page, pageSize: 100 } })),
+  repairs: (siteId: string) => allPages<RepairRecord>(`/sites/${siteId}/repairs`),
   createRepair: (siteId: string, body: CreateRepairPayload) =>
     call<RepairRecord>(http.post(`/sites/${siteId}/repairs`, body)),
   updateRepairStatus: (siteId: string, repairId: string, status: RepairStatus) =>

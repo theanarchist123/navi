@@ -43,6 +43,7 @@ export const ledgerReason = pgEnum("ledger_reason", [
   "assignment",
   "return-restock",
   "adjustment",
+  "receipt",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -202,6 +203,7 @@ export const stockLedger = pgTable(
     actorId: uuid("actor_id").references(() => users.id, { onDelete: "restrict" }),
     /** Active release version when this movement was written. */
     configVersion: integer("config_version"),
+    note: text("note"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -357,6 +359,8 @@ export const returnRecords = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     siteId: uuid("site_id").notNull(),
     assignmentId: uuid("assignment_id").notNull(),
+    /** Which line of the assigned request is being given back. Null only for returns made before this was recorded. */
+    requestLineId: uuid("request_line_id"),
     quantity: integer("quantity").notNull(),
     status: returnStatus("status").notNull().default("initiated"),
     createdBy: uuid("created_by")

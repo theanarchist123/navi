@@ -15,12 +15,14 @@ import { useSiteRuntime } from "../../runtime/context";
 import type { ModuleProps } from "../../runtime/registry";
 import { opsApi } from "../../services";
 import { ReportActions } from "../reports/ReportActions";
+import { NewItemForm, StockActions } from "./StockForms";
 
 const levelBadge = (i: StockItem, threshold: number) =>
   i.onHand === 0 ? <Badge tone="danger">Out of stock</Badge> : i.onHand <= Math.max(i.reorderLevel, threshold) ? <Badge tone="warning">Low</Badge> : <Badge tone="success">OK</Badge>;
 
 export function InventoryModule({ node, page }: ModuleProps) {
-  const { siteId, config } = useSiteRuntime();
+  const { siteId, config, permissions } = useSiteRuntime();
+  const [creating, setCreating] = useState(false);
   const fields = visibleFields(config.fields, "inventory_item");
   const threshold = typeof node.config.lowStockThreshold === "number" ? node.config.lowStockThreshold : 0;
   const items = useAsync(() => opsApi.items(siteId), [siteId]);
@@ -73,6 +75,9 @@ export function InventoryModule({ node, page }: ModuleProps) {
         subtitle="Stock levels from the site database. Select an item to see its ledger."
         actions={
           <div className="flex items-center gap-2">
+            {permissions.has("inventory:manage") && (
+              <Button variant="primary" onClick={() => setCreating((v) => !v)} aria-expanded={creating}>New item</Button>
+            )}
             <Button variant="secondary" onClick={() => setIsScannerOpen(true)} className="gap-1.5">
               <ScanLine className="h-4 w-4 text-[#FBBC04]" /> Scan Barcode
             </Button>
@@ -80,6 +85,18 @@ export function InventoryModule({ node, page }: ModuleProps) {
           </div>
         }
       />
+      {creating && (
+        <div className="mb-4">
+          <NewItemForm
+            onCancel={() => setCreating(false)}
+            onDone={(item) => {
+              setCreating(false);
+              setSelected(item.id);
+              items.reload();
+            }}
+          />
+        </div>
+      )}
       {items.loading && <LoadingState />}
       {items.error ? <ErrorState error={items.error} onRetry={items.reload} /> : null}
       {items.data && (
@@ -96,6 +113,7 @@ export function InventoryModule({ node, page }: ModuleProps) {
           />
           {selected && (
             <ItemDetail
+              key={selected}
               siteId={siteId}
               itemId={selected}
               onSaved={items.reload}
@@ -149,7 +167,7 @@ function ItemDetail({
     setSaving(true);
     try {
       // `null` clears a value the user emptied.
-      await opsApi.updateItemFields(siteId, itemId, { extras: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v === undefined ? null : v])) });
+      await opsApi.updateItem(siteId, itemId, { extras: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v === undefined ? null : v])) });
       notify.success("Item fields saved");
       setDraft({});
       detail.reload();
@@ -183,6 +201,15 @@ function ItemDetail({
               </Button>
             )}
           </div>
+          {canEdit && (
+            <StockActions
+              item={detail.data.item}
+              onChanged={() => {
+                detail.reload();
+                onSaved();
+              }}
+            />
+          )}
           {fields.length > 0 && (
             <div className="mt-4 flex flex-col gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Fields</h3>
@@ -206,7 +233,7 @@ function ItemDetail({
             emptyTitle="No ledger entries"
             columns={[
               { key: "when", header: "When", render: (l) => formatDateTime(l.createdAt) },
-              { key: "reason", header: "Reason", render: (l) => l.reason },
+              { key: "reason", header: "Reason", render: (l) => (l.note ? `${l.reason}: ${l.note}` : l.reason) },
               { key: "delta", header: "Change", align: "right", render: (l) => (l.delta > 0 ? `+${l.delta}` : l.delta) },
               { key: "bal", header: "Balance", align: "right", render: (l) => l.balanceAfter },
             ]}

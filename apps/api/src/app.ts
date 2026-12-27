@@ -3,7 +3,7 @@ import cors from "cors";
 import express, { Router, type Express, type RequestHandler } from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   configurationPayloadSchema,
@@ -19,7 +19,10 @@ import {
   publishRequestSchema,
   recordConsumptionPayloadSchema,
   rollbackRequestSchema,
-  updateItemFieldsPayloadSchema,
+  updateItemPayloadSchema,
+  createItemPayloadSchema,
+  receiveStockPayloadSchema,
+  adjustStockPayloadSchema,
   updateRepairStatusPayloadSchema,
   updateReturnStatusPayloadSchema,
   updateWebsiteAccessRequestSchema,
@@ -91,19 +94,13 @@ export function createApp({ db, env, loginRateLimit = 10, log = () => undefined 
   app.disable("x-powered-by");
   app.use(requestId);
   app.use(helmet());
+  // Only our own web app may read responses cross-origin (plus local dev servers outside production).
+  const webOrigin = new URL(env.WEB_ORIGIN).origin;
   app.use(
     cors({
       origin: (requestOrigin, callback) => {
-        // Allow requests with no origin (like mobile apps, curl, server-to-server)
-        if (!requestOrigin) return callback(null, true);
-        if (
-          requestOrigin === env.WEB_ORIGIN ||
-          requestOrigin.endsWith(".vercel.app") ||
-          requestOrigin.startsWith("http://localhost:")
-        ) {
-          return callback(null, true);
-        }
-        return callback(null, true); // Permissive in deployment to avoid blocking frontend
+        const local = env.NODE_ENV !== "production" && /^http:\/\/localhost:\d+$/.test(requestOrigin ?? "");
+        callback(null, !requestOrigin || requestOrigin === webOrigin || local);
       },
       credentials: true,
       allowedHeaders: ["content-type", "x-opshub-client", "idempotency-key", "x-request-id", "x-file-name"],
@@ -450,7 +447,7 @@ export function createApp({ db, env, loginRateLimit = 10, log = () => undefined 
     res.json({ data: result });
   });
   st.get("/:siteId/audit-events", auth, requireSite(db, "config:manage"), async (req, res) => {
-    const rows = await db.withTenant({ siteId: req.siteAccess!.siteId, userId: req.user!.id }, (tx) => tx.select().from(s.auditEvents).orderBy(s.auditEvents.createdAt).limit(200));
+    const rows = await db.withTenant({ siteId: req.siteAccess!.siteId, userId: req.user!.id }, (tx) => tx.select().from(s.auditEvents).orderBy(desc(s.auditEvents.createdAt)).limit(200));
     res.json({ data: rows.map((r) => ({ id: r.id, siteId: r.siteId, actorId: r.actorId, action: r.action, entityType: r.entityType, entityId: r.entityId, createdAt: r.createdAt.toISOString() })) });
   });
 
@@ -505,8 +502,20 @@ export function createApp({ db, env, loginRateLimit = 10, log = () => undefined 
   st.get("/:siteId/inventory/:itemId", auth, requireSite(db, "inventory:view"), async (req, res) => {
     res.json({ data: await ops.getItem(db, opActor(req), String(req.params.itemId)) });
   });
-  st.patch("/:siteId/inventory/:itemId", auth, requireSite(db, "inventory:manage"), validateBody(updateItemFieldsPayloadSchema), async (req, res) => {
-    res.json({ data: await ops.updateItemExtras(db, opActor(req), String(req.params.itemId), req.body.extras) });
+  st.patch("/:siteId/inventory/:itemId", auth, requireSite(db, "inventory:manage"), validateBody(updateItemPayloadSchema), async (req, res) => {
+    res.json({ data: await ops.updateItem(db, opActor(req), String(req.params.itemId), req.body) });
+  });
+  st.post("/:siteId/inventory", auth, requireSite(db, "inventory:manage"), validateBody(createItemPayloadSchema), async (req, res) => {
+    res.status(201).json({ data: await ops.createItem(db, opActor(req), req.body) });
+  });
+  st.post("/:siteId/inventory/:itemId/receive", auth, requireSite(db, "inventory:manage"), validateBody(receiveStockPayloadSchema), async (req, res) => {
+    const key = req.header("idempotency-key");
+    if (!key || key.length < 8 || key.length > 128) throw badRequest("Idempotency-Key header (8-128 chars) is required");
+    const out = await ops.receiveStock(db, opActor(req), String(req.params.itemId), req.body, key);
+    res.status(out.replayed ? 200 : 201).setHeader("Idempotent-Replay", String(out.replayed)).json({ data: out.item });
+  });
+  st.post("/:siteId/inventory/:itemId/adjust", auth, requireSite(db, "inventory:manage"), validateBody(adjustStockPayloadSchema), async (req, res) => {
+    res.json({ data: await ops.adjustStock(db, opActor(req), String(req.params.itemId), req.body) });
   });
   st.get("/:siteId/requests", auth, requireSite(db, "request:view"), paging, async (req, res) => {
     const p = validatedQuery<PaginationRequest>(res);

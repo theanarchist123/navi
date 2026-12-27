@@ -76,6 +76,9 @@ export const returnRecordSchema = z.object({
   id: uuid,
   siteId: uuid,
   assignmentId: uuid,
+  requestLineId: uuid.nullable().default(null),
+  sku: z.string().nullable().default(null),
+  name: z.string().nullable().default(null),
   quantity: z.number().int().min(1),
   status: returnStatusSchema,
   createdAt: isoTimestamp,
@@ -122,10 +125,38 @@ export const createRequestPayloadSchema = z.union([
 ]);
 export type CreateRequestPayload = z.infer<typeof createRequestPayloadSchema>;
 
-export const updateItemFieldsPayloadSchema = z.object({
-  extras: z.record(z.string(), z.unknown()),
+const itemName = z.string().trim().min(1, "Name is required").max(200);
+const itemUnit = z.string().trim().min(1, "Unit is required").max(20);
+const reorderLevel = z.number().int().min(0).max(1_000_000_000);
+const extras = z.record(z.string(), z.unknown());
+
+export const createItemPayloadSchema = z.object({
+  sku: z.string().trim().min(1, "SKU is required").max(64),
+  name: itemName,
+  unit: itemUnit.default("each"),
+  reorderLevel: reorderLevel.default(0),
+  openingQuantity: z.number().int().min(0).max(1_000_000_000).default(0),
+  extras: extras.optional(),
 });
-export type UpdateItemFieldsPayload = z.infer<typeof updateItemFieldsPayloadSchema>;
+export type CreateItemPayload = z.input<typeof createItemPayloadSchema>;
+
+/** Details and configured fields only. Quantity changes go through receive/adjust so the ledger stays complete. */
+export const updateItemPayloadSchema = z
+  .object({ name: itemName.optional(), unit: itemUnit.optional(), reorderLevel: reorderLevel.optional(), extras: extras.optional() })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to update");
+export type UpdateItemPayload = z.infer<typeof updateItemPayloadSchema>;
+
+export const receiveStockPayloadSchema = z.object({
+  quantity: z.number().int().min(1, "Quantity must be at least 1").max(1_000_000),
+  note: z.string().trim().max(200).optional(),
+});
+export type ReceiveStockPayload = z.infer<typeof receiveStockPayloadSchema>;
+
+export const adjustStockPayloadSchema = z.object({
+  countedQuantity: z.number().int().min(0).max(1_000_000_000),
+  note: z.string().trim().min(3, "Give a reason for the correction").max(200),
+});
+export type AdjustStockPayload = z.infer<typeof adjustStockPayloadSchema>;
 
 export const decideRequestPayloadSchema = z.object({
   decision: z.enum(["approved", "rejected"]),
@@ -181,6 +212,8 @@ export type ImportResult = z.infer<typeof importResultSchema>;
 
 export const createReturnPayloadSchema = z.object({
   assignmentId: uuid,
+  /** Required when the assignment covers more than one item. */
+  requestLineId: uuid.optional(),
   quantity: z.number().int().min(1, "Quantity must be at least 1").max(1_000_000),
 });
 export type CreateReturnPayload = z.infer<typeof createReturnPayloadSchema>;
