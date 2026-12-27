@@ -30,7 +30,7 @@ export interface Actor {
   userId: string;
   requestId: string;
 }
-const scope = (a: Actor) => ({ siteId: a.siteId, userId: a.userId });
+export const scope = (a: Actor) => ({ siteId: a.siteId, userId: a.userId });
 
 export class InsufficientStock extends AppError {
   constructor(available: number, requested: number) {
@@ -102,7 +102,7 @@ const toRequest = (r: typeof s.requests.$inferSelect, lines: LineRow[], cfg: Sit
 });
 
 /** The active configuration for the tenant in `tx`, or null when the site has no release. */
-async function activeConfig(tx: Tx, siteId: string): Promise<SiteConfiguration | null> {
+export async function activeConfig(tx: Tx, siteId: string): Promise<SiteConfiguration | null> {
   const active = await getActiveRelease(tx, siteId);
   return active ? parseStoredConfig(active.configuration) : null;
 }
@@ -154,8 +154,14 @@ const toReturn = (r: typeof s.returnRecords.$inferSelect, item: { sku: string; n
   createdAt: r.createdAt.toISOString(),
 });
 
-const toRepair = (r: typeof s.repairRecords.$inferSelect, cfg: SiteConfiguration | null): RepairRecord => ({
+export const toRepair = (r: typeof s.repairRecords.$inferSelect, cfg: SiteConfiguration | null): RepairRecord => ({
   extras: cfg ? visibleExtras(cfg, "repair", r.extras) : {},
+  customerName: r.customerName,
+  customerContact: r.customerContact,
+  fault: r.fault,
+  needsApproval: r.needsApproval,
+  approvedAt: r.approvedAt?.toISOString() ?? null,
+  createdBy: r.createdBy,
   id: r.id,
   siteId: r.siteId,
   boardSerial: r.boardSerial,
@@ -253,7 +259,7 @@ export async function createRequest(
   });
 }
 
-async function lockItem(tx: Tx, siteId: string, itemId: string) {
+export async function lockItem(tx: Tx, siteId: string, itemId: string) {
   const [row] = await tx.select().from(s.inventoryItems).where(and(eq(s.inventoryItems.siteId, siteId), eq(s.inventoryItems.id, itemId))).for("update");
   if (!row) throw notFound("Item not found");
   return row;
@@ -375,7 +381,7 @@ export async function decideRequest(db: Database, a: Actor, requestId: string, d
 }
 
 /** Runs `fn` at most once per (site, key). A replay returns the stored response; a changed payload is rejected. */
-async function idempotent<T>(tx: Tx, a: Actor, key: string, operation: string, payload: unknown, fn: () => Promise<T>): Promise<{ value: T; replayed: boolean }> {
+export async function idempotent<T>(tx: Tx, a: Actor, key: string, operation: string, payload: unknown, fn: () => Promise<T>): Promise<{ value: T; replayed: boolean }> {
   const requestHash = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
   const inserted = await tx.insert(s.idempotencyKeys).values({ siteId: a.siteId, key, operation, requestHash }).onConflictDoNothing().returning();
   if (inserted.length === 0) {
@@ -579,7 +585,7 @@ export async function listRepairs(db: Database, a: Actor, page: number, pageSize
   });
 }
 
-export async function createRepair(db: Database, a: Actor, input: { boardSerial: string; extras?: Record<string, unknown> | undefined }): Promise<RepairRecord> {
+export async function createRepair(db: Database, a: Actor, input: { boardSerial: string; customerName?: string | undefined; customerContact?: string | undefined; fault?: string | undefined; extras?: Record<string, unknown> | undefined }): Promise<RepairRecord> {
   return db.withTenant(scope(a), async (tx) => {
     const active = await getActiveRelease(tx, a.siteId);
     if (!active) throw conflict("no_active_release", "Site has no active configuration release");
@@ -589,6 +595,11 @@ export async function createRepair(db: Database, a: Actor, input: { boardSerial:
     const extras = validateExtras(cfg, "repair", input.extras, { requireAll: true });
     const [row] = await tx.insert(s.repairRecords).values({
       extras,
+      customerName: input.customerName || null,
+      customerContact: input.customerContact || null,
+      fault: input.fault || null,
+      needsApproval: true,
+      createdBy: a.userId,
       siteId: a.siteId,
       boardSerial: input.boardSerial,
       status: "received",
@@ -606,6 +617,9 @@ export async function updateRepairStatus(db: Database, a: Actor, repairId: strin
     if (!rep) throw notFound("Repair record not found");
     if (!canTransition(repairTransitions, rep.status, toStatus)) {
       throw conflict("invalid_transition", `A repair in status "${rep.status}" cannot become "${toStatus}"`);
+    }
+    if (toStatus === "repairing" && rep.needsApproval && !rep.approvedAt) {
+      throw conflict("approval_needed", "This job must be approved before repair starts");
     }
     const [updated] = await tx.update(s.repairRecords).set({
       status: toStatus,
@@ -671,6 +685,19 @@ export async function getHubOverview(db: Database, userId: string): Promise<HubO
           .from(s.requests)
           .where(eq(s.requests.siteId, site.id))
           .groupBy(s.requests.status);
+        const [extra] = (
+          await tx.execute<{ low: number; repairs: number }>(sql`select
+            (select count(*)::int from inventory_items where site_id = ${site.id} and reorder_level > 0 and on_hand <= reorder_level) as low,
+            (select count(*)::int from repair_records where site_id = ${site.id} and status not in ('completed', 'scrapped')) as repairs`)
+        ).rows;
+        const slaHours = approvalSettings(await activeConfig(tx, site.id)).slaHours;
+        const [{ overdue = 0 } = {}] =
+          typeof slaHours === "number" && slaHours > 0
+            ? await tx
+                .select({ overdue: count() })
+                .from(s.requests)
+                .where(and(eq(s.requests.siteId, site.id), eq(s.requests.status, "submitted"), sql`${s.requests.statusChangedAt} < now() - make_interval(secs => ${slaHours * 3600})`))
+            : [];
         const [{ asgs = 0 } = {}] = await tx
           .select({ asgs: count() })
           .from(s.assignments)
@@ -692,6 +719,9 @@ export async function getHubOverview(db: Database, userId: string): Promise<HubO
           pendingRequests,
           pendingApprovals,
           outstandingAssignments: Number(asgs),
+          lowStock: extra?.low ?? 0,
+          openRepairs: extra?.repairs ?? 0,
+          overdueApprovals: Number(overdue),
         };
       });
     }),

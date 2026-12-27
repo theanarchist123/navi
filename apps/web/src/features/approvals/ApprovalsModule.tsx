@@ -12,6 +12,7 @@ import { useSiteRuntime } from "../../runtime/context";
 import type { ModuleProps } from "../../runtime/registry";
 import { opsApi } from "../../services";
 import { useSession } from "../../stores/session";
+import { RepairApprovals } from "./RepairApprovals";
 import { notify } from "../../stores/toast";
 
 const duration = (ms: number) => {
@@ -30,7 +31,8 @@ function Deadline({ request, now }: { request: RequestRecord; now: number }) {
 }
 
 export function ApprovalsModule({ page }: ModuleProps) {
-  const { siteId, permissions } = useSiteRuntime();
+  const { siteId, config, permissions } = useSiteRuntime();
+  const hasRepairs = config.modules.nodes.some((n) => n.moduleType === "pcb-repair");
   const requests = useAsync(() => opsApi.requests(siteId), [siteId]);
   const [busy, setBusy] = useState<string | null>(null);
   const canDecide = permissions.has("approval:decide");
@@ -96,6 +98,7 @@ export function ApprovalsModule({ page }: ModuleProps) {
         title={page.title}
         subtitle="Requests waiting for a decision. Deadlines and second approvals are set in the site's approval settings."
       />
+      {hasRepairs && <RepairApprovals />}
       {requests.loading && !requests.data && <LoadingState />}
       {requests.error ? <ErrorState error={requests.error} onRetry={requests.reload} /> : null}
       {requests.data && (

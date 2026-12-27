@@ -81,6 +81,7 @@ describe("tenant isolation (RLS)", () => {
       "consumption_records",
       "return_records",
       "repair_records",
+      "repair_parts",
       "site_releases",
       "site_active_releases",
       "site_drafts",

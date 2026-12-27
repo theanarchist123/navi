@@ -108,7 +108,7 @@ export async function runMigrations(adminUrl: string, appUrl: string): Promise<v
           GRANT SELECT ON users, roles, sites, user_site_roles TO opshub_app;
           GRANT INSERT (id, email, display_name, password_hash, is_active) ON users TO opshub_app;
           GRANT UPDATE (display_name, password_hash, is_active, token_version, updated_at) ON users TO opshub_app;
-          GRANT SELECT, INSERT ON site_releases, stock_ledger, approvals, approval_steps, assignments, consumption_records, audit_events TO opshub_app;
+          GRANT SELECT, INSERT ON site_releases, stock_ledger, approvals, approval_steps, repair_parts, assignments, consumption_records, audit_events TO opshub_app;
           GRANT SELECT, INSERT, UPDATE ON site_active_releases, site_drafts, inventory_items, requests, return_records, repair_records, idempotency_keys TO opshub_app;
           GRANT SELECT, INSERT, UPDATE ON refresh_tokens, provisioning_jobs TO opshub_app;
           GRANT SELECT, INSERT ON provisioning_events, request_lines TO opshub_app;

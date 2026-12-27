@@ -42,6 +42,9 @@ import type {
   CreateItemPayload,
   ReceiveStockPayload,
   AdjustStockPayload,
+  RepairJob,
+  RepairPartPayload,
+  TransferStockPayload,
   ChangePasswordPayload,
   CreateUserPayload,
   UpdateUserPayload,
@@ -128,6 +131,12 @@ export const opsApi = {
     call<ReturnRecord>(http.post(`/sites/${siteId}/returns`, body)),
   updateReturnStatus: (siteId: string, returnId: string, status: ReturnStatus) =>
     call<ReturnRecord>(http.patch(`/sites/${siteId}/returns/${returnId}/status`, { status })),
+  repairJob: (siteId: string, id: string) => call<RepairJob>(http.get(`/sites/${siteId}/repairs/${id}`)),
+  approveRepair: (siteId: string, id: string) => call<RepairRecord>(http.post(`/sites/${siteId}/repairs/${id}/approve`)),
+  addRepairPart: (siteId: string, id: string, body: RepairPartPayload, key: string) =>
+    call<{ id: string }>(http.post(`/sites/${siteId}/repairs/${id}/parts`, body, { headers: { "Idempotency-Key": key } })),
+  transferStock: (siteId: string, itemId: string, body: TransferStockPayload, key: string) =>
+    call<{ remaining: number; destination: string }>(http.post(`/sites/${siteId}/inventory/${itemId}/transfer`, body, { headers: { "Idempotency-Key": key } })),
   repairs: (siteId: string) => allPages<RepairRecord>(`/sites/${siteId}/repairs`),
   createRepair: (siteId: string, body: CreateRepairPayload) =>
     call<RepairRecord>(http.post(`/sites/${siteId}/repairs`, body)),

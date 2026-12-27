@@ -24,5 +24,6 @@ export const TENANT_TABLES = [
   "consumption_records",
   "return_records",
   "repair_records",
+  "repair_parts",
   "audit_events",
 ] as const;

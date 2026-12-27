@@ -99,6 +99,12 @@ export const repairRecordSchema = z.object({
   siteId: uuid,
   boardSerial: z.string(),
   extras: z.record(z.string(), z.unknown()).optional(),
+  customerName: z.string().nullable().optional(),
+  customerContact: z.string().nullable().optional(),
+  fault: z.string().nullable().optional(),
+  needsApproval: z.boolean().optional(),
+  createdBy: uuid.nullable().optional(),
+  approvedAt: isoTimestamp.nullable().optional(),
   status: repairStatusSchema,
   createdAt: isoTimestamp,
 });
@@ -237,6 +243,9 @@ export type UpdateReturnStatusPayload = z.infer<typeof updateReturnStatusPayload
 
 export const createRepairPayloadSchema = z.object({
   boardSerial: z.string().min(1, "Serial number is required").max(100),
+  customerName: z.string().trim().max(120).optional(),
+  customerContact: z.string().trim().max(120).optional(),
+  fault: z.string().trim().max(500).optional(),
   extras: z.record(z.string(), z.unknown()).optional(),
 });
 export type CreateRepairPayload = z.infer<typeof createRepairPayloadSchema>;
@@ -245,3 +254,19 @@ export const updateRepairStatusPayloadSchema = z.object({
   status: repairStatusSchema,
 });
 export type UpdateRepairStatusPayload = z.infer<typeof updateRepairStatusPayloadSchema>;
+
+export const transferStockPayloadSchema = z.object({
+  toSiteId: uuid,
+  quantity: z.number().int().min(1, "Quantity must be at least 1").max(1_000_000),
+  note: z.string().trim().max(200).optional(),
+});
+export type TransferStockPayload = z.infer<typeof transferStockPayloadSchema>;
+
+export const repairPartPayloadSchema = z.object({ itemId: uuid, quantity: z.number().int().min(1).max(1_000_000) });
+export type RepairPartPayload = z.infer<typeof repairPartPayloadSchema>;
+
+export interface RepairJob {
+  repair: RepairRecord;
+  parts: { id: string; sku: string; name: string; quantity: number; usedAt: string }[];
+  stock: { id: string; sku: string; name: string; onHand: number; unit: string }[];
+}

@@ -44,6 +44,8 @@ export const ledgerReason = pgEnum("ledger_reason", [
   "return-restock",
   "adjustment",
   "receipt",
+  "transfer",
+  "repair",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -278,6 +280,16 @@ export const requestLines = pgTable(
   ],
 );
 
+export const repairParts = pgTable("repair_parts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  siteId: uuid("site_id").notNull(),
+  repairId: uuid("repair_id").notNull(),
+  itemId: uuid("item_id").notNull(),
+  quantity: integer("quantity").notNull(),
+  usedBy: uuid("used_by").notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const approvalSteps = pgTable("approval_steps", {
   id: uuid("id").primaryKey().defaultRandom(),
   siteId: uuid("site_id").notNull(),
@@ -402,6 +414,13 @@ export const repairRecords = pgTable(
       .notNull()
       .references(() => sites.id, { onDelete: "restrict" }),
     boardSerial: text("board_serial").notNull(),
+    customerName: text("customer_name"),
+    customerContact: text("customer_contact"),
+    fault: text("fault"),
+    needsApproval: boolean("needs_approval").notNull().default(false),
+    createdBy: uuid("created_by"),
+    approvedBy: uuid("approved_by"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
     extras: jsonb("extras").notNull().default(sql`'{}'::jsonb`),
     status: repairStatus("status").notNull().default("received"),
     technicianId: uuid("technician_id").references(() => users.id, { onDelete: "set null" }),

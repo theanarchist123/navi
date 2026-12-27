@@ -1,3 +1,4 @@
+import { RepairJobPanel } from "./RepairJobPanel";
 import { Fragment } from "react";
 import { FieldInput, filled, visibleFields } from "../../components/FieldInputs";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -34,6 +35,8 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
   const { siteId, permissions } = useSiteRuntime();
   const repairs = useAsync(() => opsApi.repairs(siteId), [siteId]);
   const [logging, setLogging] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openJob = repairs.data?.items.find((r) => r.id === openId);
   const canUpdate = permissions.has("repair:update");
   const canLog = permissions.has("repair:create") || canUpdate;
 
@@ -75,6 +78,26 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
         </div>
       )}
 
+      {openJob && (
+        <div className="mb-4">
+          <RepairJobPanel
+            key={openJob.id}
+            repair={openJob}
+            onChanged={repairs.reload}
+            onClose={() => setOpenId(null)}
+            onMove={
+              canUpdate && (
+                <div className="flex flex-wrap gap-2">
+                  {(repairTransitions[openJob.status] || []).map((next) => (
+                    <Button key={next} variant="secondary" onClick={() => handleTransition(openJob, next)}>Mark {next}</Button>
+                  ))}
+                </div>
+              )
+            }
+          />
+        </div>
+      )}
+
       {repairs.loading && !repairs.data && <LoadingState />}
       {repairs.error ? <ErrorState error={repairs.error} onRetry={repairs.reload} /> : null}
       {repairs.data && (
@@ -97,6 +120,8 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
                   <StatusBadge status={r.status} />
                 </div>
                 <p className="text-xs text-muted">Job #{shortId(r.id)} · {formatDateTime(r.createdAt)}</p>
+                {r.customerName && <p className="text-xs">{r.customerName}</p>}
+                <button type="button" className="self-start text-xs font-bold underline" onClick={() => setOpenId(r.id)}>Open job</button>
 
                 {canUpdate && nextSteps.length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1 border-t border-border pt-2">
@@ -118,7 +143,9 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
           columns={[
             { key: "serial", header: "Board Serial", render: (r) => <span className="font-mono font-medium">{r.boardSerial}</span> },
             { key: "id", header: "Job ID", render: (r) => `#${shortId(r.id)}` },
+            { key: "customer", header: "Customer", render: (r) => r.customerName || "—" },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+            { key: "open", header: "Job", render: (r) => <button type="button" className="text-xs font-bold underline" onClick={() => setOpenId(r.id)}>Open</button> },
             { key: "extras", header: "Details", render: (r) => Object.entries(r.extras ?? {}).map(([k, v]) => `${k}: ${String(v)}`).join(", ") || "—" },
             { key: "created", header: "Logged", render: (r) => formatDateTime(r.createdAt) },
             ...(canUpdate
@@ -170,6 +197,8 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
 function RepairForm({ siteId, onDone }: { siteId: string; onDone: () => void }) {
   const fields = visibleFields(useSiteRuntime().config, "repair");
   const [extras, setExtras] = useState<Record<string, unknown>>({});
+  const [customer, setCustomer] = useState({ customerName: "", customerContact: "", fault: "" });
+  const bind = (k: keyof typeof customer) => ({ value: customer[k], onChange: (e: { target: { value: string } }) => setCustomer((c) => ({ ...c, [k]: e.target.value })) });
   const form = useForm<CreateRepairPayload>({
     resolver: zodResolver(createRepairPayloadSchema),
     defaultValues: { boardSerial: "" },
@@ -178,7 +207,7 @@ function RepairForm({ siteId, onDone }: { siteId: string; onDone: () => void }) 
 
   const submit = form.handleSubmit(async (values) => {
     try {
-      await opsApi.createRepair(siteId, fields.length ? { ...values, extras: filled(extras) } : values);
+      await opsApi.createRepair(siteId, { ...values, ...filled(customer), ...(fields.length ? { extras: filled(extras) } : {}) });
       notify.success("PCB registered for repair");
       onDone();
     } catch (e) {
@@ -195,6 +224,9 @@ function RepairForm({ siteId, onDone }: { siteId: string; onDone: () => void }) 
           error={errors.boardSerial?.message}
           {...form.register("boardSerial")}
         />
+        <TextField label="Customer name" {...bind("customerName")} />
+        <TextField label="Customer phone or email" {...bind("customerContact")} />
+        <TextField label="Reported fault" {...bind("fault")} />
         {fields.map((f) => (
           <FieldInput key={f.id} field={f} value={extras[f.key]} onChange={(v) => setExtras((x) => ({ ...x, [f.key]: v }))} />
         ))}

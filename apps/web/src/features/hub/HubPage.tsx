@@ -234,7 +234,7 @@ export function HubPage() {
             </div>
 
             {overview.data.sites.length > 0 && (
-              <div className="devfest-card mt-6 overflow-hidden dark:bg-[#131B2E] dark:border-[#334155]">
+              <div className="devfest-card mt-6 overflow-x-auto dark:bg-[#131B2E] dark:border-[#334155]">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b-2 border-[#1E293B] bg-slate-100 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F172A] dark:border-[#334155] dark:bg-[#1E293B] dark:text-white">
                     <tr>
@@ -243,6 +243,9 @@ export function HubPage() {
                       <th className="px-4 py-3 text-right">Approvals</th>
                       <th className="px-4 py-3 text-right">Stock Lines</th>
                       <th className="px-4 py-3 text-right">Assignments</th>
+                      <th className="px-4 py-3 text-right">Overdue</th>
+                      <th className="px-4 py-3 text-right">Low stock</th>
+                      <th className="px-4 py-3 text-right">Open repairs</th>
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
@@ -259,6 +262,9 @@ export function HubPage() {
                         <td className="px-4 py-3 text-right font-mono tabular-nums text-[#EA4335] font-black">{s.pendingApprovals}</td>
                         <td className="px-4 py-3 text-right font-mono tabular-nums font-bold text-slate-700 dark:text-slate-300">{s.inventoryItems}</td>
                         <td className="px-4 py-3 text-right font-mono tabular-nums font-bold text-slate-700 dark:text-slate-300">{s.outstandingAssignments}</td>
+                        <td className={`px-4 py-3 text-right font-mono tabular-nums font-bold ${s.overdueApprovals ? "text-[#EA4335]" : "text-slate-700 dark:text-slate-300"}`}>{s.overdueApprovals ?? 0}</td>
+                        <td className={`px-4 py-3 text-right font-mono tabular-nums font-bold ${s.lowStock ? "text-[#EA4335]" : "text-slate-700 dark:text-slate-300"}`}>{s.lowStock ?? 0}</td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums font-bold text-slate-700 dark:text-slate-300">{s.openRepairs ?? 0}</td>
                         <td className="px-4 py-3 text-right">
                           <Link
                             to={`/s/${s.slug}`}

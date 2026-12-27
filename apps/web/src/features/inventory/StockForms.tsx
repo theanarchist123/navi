@@ -1,10 +1,11 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { StockItem } from "@opshub/contracts";
 import { FieldInput, visibleFields } from "../../components/FieldInputs";
-import { Button, Panel, TextField } from "../../components/ui";
+import { Button, Panel, SelectField, TextField } from "../../components/ui";
+import { useAsync } from "../../hooks/useAsync";
 import { toRequestError } from "../../lib/api";
 import { useSiteRuntime } from "../../runtime/context";
-import { opsApi } from "../../services";
+import { opsApi, sitesApi } from "../../services";
 import { notify } from "../../stores/toast";
 
 /** Runs a save once at a time and reports the outcome. Returns true on success. */
@@ -77,7 +78,9 @@ export function NewItemForm({ onDone, onCancel }: { onDone: (item: StockItem) =>
 /** Receive goods, correct a physical count, or edit item details. */
 export function StockActions({ item, onChanged }: { item: StockItem; onChanged: () => void }) {
   const { siteId } = useSiteRuntime();
-  const [mode, setMode] = useState<"receive" | "count" | "edit" | null>(null);
+  const [mode, setMode] = useState<"receive" | "count" | "edit" | "send" | null>(null);
+  const [toSiteId, setToSiteId] = useState("");
+  const sites = useAsync(async () => (mode === "send" ? (await sitesApi.list()).filter((s) => s.id !== siteId) : []), [mode === "send", siteId]);
   const [quantity, setQuantity] = useState("");
   const [note, setNote] = useState("");
   const [details, setDetails] = useState({ name: "", unit: "", reorderLevel: "", unitCost: "" });
@@ -89,6 +92,7 @@ export function StockActions({ item, onChanged }: { item: StockItem; onChanged: 
     setMode((m) => (m === next ? null : next));
     setQuantity("");
     setNote("");
+    setToSiteId("");
     setDetails({ name: item.name, unit: item.unit, reorderLevel: String(item.reorderLevel), unitCost: "" });
     key.current = crypto.randomUUID();
   };
@@ -96,13 +100,15 @@ export function StockActions({ item, onChanged }: { item: StockItem; onChanged: 
   const n = wholeNumber(quantity);
   const reorder = wholeNumber(details.reorderLevel);
   const valid =
-    mode === "receive" ? n !== null && n > 0 : mode === "count" ? n !== null && note.trim().length >= 3 : Boolean(details.name.trim() && details.unit.trim()) && reorder !== null && money(details.unitCost) !== null;
+    mode === "send" ? n !== null && n > 0 && n <= item.onHand && toSiteId !== "" : mode === "receive" ? n !== null && n > 0 : mode === "count" ? n !== null && note.trim().length >= 3 : Boolean(details.name.trim() && details.unit.trim()) && reorder !== null && money(details.unitCost) !== null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
     const ok =
-      mode === "receive"
+      mode === "send"
+        ? await run(() => opsApi.transferStock(siteId, item.id, { toSiteId, quantity: n!, note: note.trim() || undefined }, key.current), `Sent ${n} ${item.unit}`)
+        : mode === "receive"
         ? await run(() => opsApi.receiveStock(siteId, item.id, { quantity: n!, note: note.trim() || undefined }, key.current), `Received ${n} ${item.unit}`)
         : mode === "count"
           ? await run(() => opsApi.adjustStock(siteId, item.id, { countedQuantity: n!, note: note.trim() }), "Stock count corrected")
@@ -119,10 +125,22 @@ export function StockActions({ item, onChanged }: { item: StockItem; onChanged: 
         <Button variant="primary" onClick={() => open("receive")} aria-expanded={mode === "receive"}>Receive stock</Button>
         <Button variant="secondary" onClick={() => open("count")} aria-expanded={mode === "count"}>Correct count</Button>
         <Button variant="secondary" onClick={() => open("edit")} aria-expanded={mode === "edit"}>Edit details</Button>
+        <Button variant="secondary" onClick={() => open("send")} aria-expanded={mode === "send"}>Send to another site</Button>
       </div>
       {mode && (
         <form onSubmit={submit} className="flex flex-col gap-2 rounded-lg border border-line p-3">
-          {mode === "edit" ? (
+          {mode === "send" ? (
+            <>
+              <SelectField label="Send to" value={toSiteId} onChange={(e) => setToSiteId(e.target.value)}>
+                <option value="">Select a site…</option>
+                {(sites.data ?? []).map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </SelectField>
+              <TextField label={`Quantity to send (up to ${item.onHand})`} type="number" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+              <TextField label="Note (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+            </>
+          ) : mode === "edit" ? (
             <>
               <TextField label="Name" value={details.name} onChange={(e) => setDetails((d) => ({ ...d, name: e.target.value }))} />
               <TextField label="Unit" value={details.unit} onChange={(e) => setDetails((d) => ({ ...d, unit: e.target.value }))} />

@@ -29,6 +29,9 @@ export const hubSiteOverviewSchema = z.object({
   pendingRequests: z.number().int(),
   pendingApprovals: z.number().int(),
   outstandingAssignments: z.number().int(),
+  lowStock: z.number().int().optional(),
+  overdueApprovals: z.number().int().optional(),
+  openRepairs: z.number().int().optional(),
 });
 export type HubSiteOverview = z.infer<typeof hubSiteOverviewSchema>;
 

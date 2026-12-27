@@ -1,3 +1,4 @@
+import { resolveSiteAccess } from "./security/access.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { Router, type Express, type RequestHandler } from "express";
@@ -21,6 +22,8 @@ import {
   rollbackRequestSchema,
   updateItemPayloadSchema,
   createItemPayloadSchema,
+  transferStockPayloadSchema,
+  repairPartPayloadSchema,
   changePasswordPayloadSchema,
   createUserPayloadSchema,
   updateUserPayloadSchema,
@@ -73,6 +76,7 @@ import { manifest, mount } from "./routes/manifest.js";
 import * as authSvc from "./services/auth.js";
 import * as reportSvc from "./reports/service.js";
 import * as userSvc from "./services/users.js";
+import * as jobs from "./services/serviceJobs.js";
 import { XLSX_MIME } from "./reports/excel.js";
 import * as ops from "./services/operations.js";
 import { getWebsiteAccess, listPlatformUsers, listWebsites, updateWebsiteAccess } from "./websites/access.js";
@@ -115,7 +119,7 @@ export function createApp({ db, env, loginRateLimit = 10, log = () => undefined 
 
   const api = Router();
   // A malformed id can never match a row: answer 404 instead of letting the database reject it (500).
-  for (const name of ["itemId", "requestId", "releaseId", "jobId", "userId"]) {
+  for (const name of ["itemId", "requestId", "releaseId", "jobId", "userId", "repairId"]) {
     api.param(name, (_req, _res, next, value: string) => (z.string().uuid().safeParse(value).success ? next() : next(notFound("Not found"))));
   }
   const auth = authenticate(db, env.JWT_SECRET);
@@ -605,8 +609,28 @@ export function createApp({ db, env, loginRateLimit = 10, log = () => undefined 
     res.json({ data: await ops.updateReturnStatus(db, opActor(req), String(req.params.returnId), req.body.status) });
   });
 
+  // ---------- stock transfers and service jobs
+  const retryKey = (req: express.Request) => {
+    const key = req.header("idempotency-key");
+    if (!key || key.length < 8 || key.length > 128) throw badRequest("Idempotency-Key header (8-128 chars) is required");
+    return key;
+  };
+  st.post("/:siteId/inventory/:itemId/transfer", auth, requireSite(db, "inventory:manage"), validateBody(transferStockPayloadSchema), async (req, res) => {
+    if (!(await resolveSiteAccess(db, req.user!, req.body.toSiteId))) throw notFound("Site not found");
+    res.json({ data: await jobs.transferStock(db, opActor(req), String(req.params.itemId), req.body, retryKey(req)) });
+  });
+  st.get("/:siteId/repairs/:repairId", auth, requireSite(db, "repair:view"), async (req, res) => {
+    res.json({ data: await jobs.getRepairJob(db, opActor(req), String(req.params.repairId)) });
+  });
+  st.post("/:siteId/repairs/:repairId/approve", auth, requireSite(db, "approval:decide"), async (req, res) => {
+    res.json({ data: await jobs.approveRepair(db, opActor(req), String(req.params.repairId)) });
+  });
+  st.post("/:siteId/repairs/:repairId/parts", auth, requireSite(db, "repair:update"), validateBody(repairPartPayloadSchema), async (req, res) => {
+    res.status(201).json({ data: await jobs.addRepairPart(db, opActor(req), String(req.params.repairId), req.body, retryKey(req)) });
+  });
+
   // ---------- repairs (Feature 2)
-  st.get("/:siteId/repairs", auth, requireSite(db, "repair:view"), paging, async (req, res) => {
+  st.get("/:siteId/repairs", auth, requireSite(db, ["repair:view", "approval:decide"]), paging, async (req, res) => {
     const p = validatedQuery<PaginationRequest>(res);
     res.json({ data: await ops.listRepairs(db, opActor(req), p.page, p.pageSize) });
   });
