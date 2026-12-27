@@ -238,6 +238,8 @@ export const requests = pgTable(
     /** Config release version in force when the request was created (interprets its workflow). */
     releaseVersion: integer("release_version").notNull(),
     note: text("note"),
+    /** Fixed when the request is made, from the approval rules in force then. */
+    requiredApprovals: integer("required_approvals").notNull().default(1),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -275,6 +277,15 @@ export const requestLines = pgTable(
     index("request_lines_request_idx").on(t.requestId),
   ],
 );
+
+export const approvalSteps = pgTable("approval_steps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  siteId: uuid("site_id").notNull(),
+  requestId: uuid("request_id").notNull(),
+  decidedBy: uuid("decided_by").notNull(),
+  comment: text("comment"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const approvals = pgTable(
   "approvals",

@@ -27,16 +27,19 @@ function useSave() {
 }
 
 const wholeNumber = (v: string): number | null => (/^\d+$/.test(v.trim()) ? Number(v) : null);
+/** Blank means "not given" (undefined); null means the text is not a valid amount. */
+const money = (v: string): number | undefined | null => (v.trim() === "" ? undefined : /^\d+(\.\d{1,2})?$/.test(v.trim()) ? Number(v) : null);
 
 export function NewItemForm({ onDone, onCancel }: { onDone: (item: StockItem) => void; onCancel: () => void }) {
   const { siteId, config } = useSiteRuntime();
   const fields = visibleFields(config.fields, "inventory_item");
-  const [form, setForm] = useState({ sku: "", name: "", unit: "each", reorderLevel: "0", openingQuantity: "0" });
+  const [form, setForm] = useState({ sku: "", name: "", unit: "each", reorderLevel: "0", openingQuantity: "0", unitCost: "" });
   const [extras, setExtras] = useState<Record<string, unknown>>({});
   const { saving, run } = useSave();
   const reorderLevel = wholeNumber(form.reorderLevel);
   const openingQuantity = wholeNumber(form.openingQuantity);
-  const valid = form.sku.trim() && form.name.trim() && form.unit.trim() && reorderLevel !== null && openingQuantity !== null;
+  const unitCost = money(form.unitCost);
+  const valid = form.sku.trim() && form.name.trim() && form.unit.trim() && reorderLevel !== null && openingQuantity !== null && unitCost !== null;
   const bind = (key: keyof typeof form) => ({ value: form[key], onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value })) });
 
   const submit = async (e: FormEvent) => {
@@ -45,7 +48,7 @@ export function NewItemForm({ onDone, onCancel }: { onDone: (item: StockItem) =>
     let created: StockItem | undefined;
     const set = Object.fromEntries(Object.entries(extras).filter(([, v]) => v !== undefined && v !== ""));
     const ok = await run(async () => {
-      created = await opsApi.createItem(siteId, { sku: form.sku.trim(), name: form.name.trim(), unit: form.unit.trim(), reorderLevel: reorderLevel!, openingQuantity: openingQuantity!, extras: set });
+      created = await opsApi.createItem(siteId, { sku: form.sku.trim(), name: form.name.trim(), unit: form.unit.trim(), reorderLevel: reorderLevel!, openingQuantity: openingQuantity!, unitCost: unitCost ?? undefined, extras: set });
     }, "Item created");
     if (ok && created) onDone(created);
   };
@@ -58,6 +61,7 @@ export function NewItemForm({ onDone, onCancel }: { onDone: (item: StockItem) =>
         <TextField label="Unit" {...bind("unit")} />
         <TextField label="Reorder level" type="number" min={0} {...bind("reorderLevel")} />
         <TextField label="Opening quantity" type="number" min={0} {...bind("openingQuantity")} />
+        <TextField label="Unit cost (optional)" type="number" min={0} step="0.01" {...bind("unitCost")} />
         {fields.map((f) => (
           <FieldInput key={f.id} field={f} value={extras[f.key]} onChange={(v) => setExtras((x) => ({ ...x, [f.key]: v }))} />
         ))}
@@ -76,7 +80,7 @@ export function StockActions({ item, onChanged }: { item: StockItem; onChanged: 
   const [mode, setMode] = useState<"receive" | "count" | "edit" | null>(null);
   const [quantity, setQuantity] = useState("");
   const [note, setNote] = useState("");
-  const [details, setDetails] = useState({ name: "", unit: "", reorderLevel: "" });
+  const [details, setDetails] = useState({ name: "", unit: "", reorderLevel: "", unitCost: "" });
   const { saving, run } = useSave();
   // One key per intended receipt: a retry after a network error must not add the stock twice.
   const key = useRef("");
@@ -85,14 +89,14 @@ export function StockActions({ item, onChanged }: { item: StockItem; onChanged: 
     setMode((m) => (m === next ? null : next));
     setQuantity("");
     setNote("");
-    setDetails({ name: item.name, unit: item.unit, reorderLevel: String(item.reorderLevel) });
+    setDetails({ name: item.name, unit: item.unit, reorderLevel: String(item.reorderLevel), unitCost: "" });
     key.current = crypto.randomUUID();
   };
 
   const n = wholeNumber(quantity);
   const reorder = wholeNumber(details.reorderLevel);
   const valid =
-    mode === "receive" ? n !== null && n > 0 : mode === "count" ? n !== null && note.trim().length >= 3 : Boolean(details.name.trim() && details.unit.trim()) && reorder !== null;
+    mode === "receive" ? n !== null && n > 0 : mode === "count" ? n !== null && note.trim().length >= 3 : Boolean(details.name.trim() && details.unit.trim()) && reorder !== null && money(details.unitCost) !== null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -102,7 +106,7 @@ export function StockActions({ item, onChanged }: { item: StockItem; onChanged: 
         ? await run(() => opsApi.receiveStock(siteId, item.id, { quantity: n!, note: note.trim() || undefined }, key.current), `Received ${n} ${item.unit}`)
         : mode === "count"
           ? await run(() => opsApi.adjustStock(siteId, item.id, { countedQuantity: n!, note: note.trim() }), "Stock count corrected")
-          : await run(() => opsApi.updateItem(siteId, item.id, { name: details.name.trim(), unit: details.unit.trim(), reorderLevel: reorder! }), "Item updated");
+          : await run(() => opsApi.updateItem(siteId, item.id, { name: details.name.trim(), unit: details.unit.trim(), reorderLevel: reorder!, unitCost: money(details.unitCost) ?? undefined }), "Item updated");
     if (ok) {
       setMode(null);
       onChanged();
@@ -123,6 +127,7 @@ export function StockActions({ item, onChanged }: { item: StockItem; onChanged: 
               <TextField label="Name" value={details.name} onChange={(e) => setDetails((d) => ({ ...d, name: e.target.value }))} />
               <TextField label="Unit" value={details.unit} onChange={(e) => setDetails((d) => ({ ...d, unit: e.target.value }))} />
               <TextField label="Reorder level" type="number" min={0} value={details.reorderLevel} onChange={(e) => setDetails((d) => ({ ...d, reorderLevel: e.target.value }))} />
+              <TextField label="New unit cost (blank keeps the current one)" type="number" min={0} step="0.01" value={details.unitCost} onChange={(e) => setDetails((d) => ({ ...d, unitCost: e.target.value }))} />
             </>
           ) : (
             <>

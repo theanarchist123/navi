@@ -76,6 +76,7 @@ describe("tenant isolation (RLS)", () => {
       "stock_ledger",
       "requests",
       "approvals",
+      "approval_steps",
       "assignments",
       "consumption_records",
       "return_records",

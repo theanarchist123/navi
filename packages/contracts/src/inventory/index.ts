@@ -40,6 +40,12 @@ export const requestRecordSchema = z.object({
   createdAt: isoTimestamp,
   statusChangedAt: isoTimestamp.optional(),
   ageSeconds: z.number().int().min(0).default(0),
+  requiredApprovals: z.number().int().min(1).optional(),
+  /** People who have approved so far while the request still waits for another approval. */
+  signedOffBy: z.array(uuid).optional(),
+  /** Set while the request waits for a decision and the site has a deadline configured. */
+  dueAt: isoTimestamp.nullable().optional(),
+  remindAt: isoTimestamp.nullable().optional(),
 });
 export type RequestRecord = z.infer<typeof requestRecordSchema>;
 
@@ -136,13 +142,14 @@ export const createItemPayloadSchema = z.object({
   unit: itemUnit.default("each"),
   reorderLevel: reorderLevel.default(0),
   openingQuantity: z.number().int().min(0).max(1_000_000_000).default(0),
+  unitCost: z.number().min(0).max(1_000_000_000).optional(),
   extras: extras.optional(),
 });
 export type CreateItemPayload = z.input<typeof createItemPayloadSchema>;
 
 /** Details and configured fields only. Quantity changes go through receive/adjust so the ledger stays complete. */
 export const updateItemPayloadSchema = z
-  .object({ name: itemName.optional(), unit: itemUnit.optional(), reorderLevel: reorderLevel.optional(), extras: extras.optional() })
+  .object({ name: itemName.optional(), unit: itemUnit.optional(), reorderLevel: reorderLevel.optional(), unitCost: z.number().min(0).max(1_000_000_000).optional(), extras: extras.optional() })
   .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to update");
 export type UpdateItemPayload = z.infer<typeof updateItemPayloadSchema>;
 

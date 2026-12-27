@@ -47,7 +47,7 @@ export function Inspector({ config, node, def, defs, onEdit, onRemoved, settings
                 label={f.label}
                 type={f.type === "number" ? "number" : "text"}
                 min={f.type === "number" ? 0 : undefined}
-                hint={f.key === "slaHours" ? "Pending approvals older than this are flagged as overdue." : f.key === "reminderHours" ? "Approvers are reminded after this long without a decision." : undefined}
+                hint={f.key === "slaHours" ? "Pending approvals older than this are flagged as overdue." : f.key === "reminderHours" ? "The approval queue highlights a request after this long without a decision." : f.key === "secondApprovalAboveQuantity" ? "Requests with a larger total quantity need two different approvers." : f.key === "secondApprovalAboveValue" ? "Requests worth more than this (quantity x unit cost) need two different approvers." : undefined}
                 value={String(node.config[f.key] ?? "")}
                 onChange={(e) => onEdit(setNodeConfig(config, node.id, f.key, e.target.value === "" ? undefined : f.type === "number" ? Number(e.target.value) : e.target.value))}
               />

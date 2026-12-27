@@ -71,6 +71,13 @@
       "when": 1792153000000,
       "tag": "0009_user_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792154000000,
+      "tag": "0010_approval_rules",
+      "breakpoints": true
     }
   ]
 }

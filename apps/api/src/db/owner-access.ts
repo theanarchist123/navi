@@ -19,6 +19,7 @@ export const TENANT_TABLES = [
   "requests",
   "request_lines",
   "approvals",
+  "approval_steps",
   "assignments",
   "consumption_records",
   "return_records",

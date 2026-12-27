@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { CheckCircle2, Clock, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import type { RequestRecord } from "@opshub/contracts";
 import { ErrorState, LoadingState } from "../../components/feedback";
 import { DataTable, type BulkAction } from "../../components/tables/DataTable";
-import { Button, PageHeader, StatusBadge } from "../../components/ui";
+import { Badge, Button, PageHeader, StatusBadge } from "../../components/ui";
 import { useAsync } from "../../hooks/useAsync";
 import { useNow } from "../../hooks/useNow";
 import { toRequestError } from "../../lib/api";
@@ -14,27 +14,33 @@ import { opsApi } from "../../services";
 import { useSession } from "../../stores/session";
 import { notify } from "../../stores/toast";
 
-const SLA_PRESETS = [
-  { label: "⚡ Demo (30s)", seconds: 30 },
-  { label: "15 Minutes", seconds: 900 },
-  { label: "1 Hour (Default)", seconds: 3600 },
-  { label: "4 Hours", seconds: 14400 },
-  { label: "24 Hours", seconds: 86400 },
-];
+const duration = (ms: number) => {
+  const minutes = Math.max(1, Math.round(Math.abs(ms) / 60_000));
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 48 * 60) return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return `${Math.floor(minutes / 1440)} days`;
+};
+
+function Deadline({ request, now }: { request: RequestRecord; now: number }) {
+  if (!request.dueAt) return <span className="text-xs text-muted">No deadline set</span>;
+  const left = new Date(request.dueAt).getTime() - now;
+  if (left <= 0) return <Badge tone="danger">Overdue by {duration(left)}</Badge>;
+  const remind = request.remindAt ? new Date(request.remindAt).getTime() <= now : false;
+  return <Badge tone={remind ? "warning" : "success"}>{remind ? "Waiting too long: " : ""}{duration(left)} left</Badge>;
+}
 
 export function ApprovalsModule({ page }: ModuleProps) {
   const { siteId, permissions } = useSiteRuntime();
   const requests = useAsync(() => opsApi.requests(siteId), [siteId]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [slaSeconds, setSlaSeconds] = useState(3600); // 1 hour standard SLA
   const canDecide = permissions.has("approval:decide");
   const userId = useSession((s) => s.session?.user.id);
 
   const decide = async (r: RequestRecord, decision: "approved" | "rejected") => {
     setBusy(r.id);
     try {
-      await opsApi.decide(siteId, r.id, decision);
-      notify.success(`Request #${shortId(r.id)} ${decision}`);
+      const updated = await opsApi.decide(siteId, r.id, decision);
+      notify.success(updated?.status === "submitted" ? `Approval recorded for #${shortId(r.id)}. It needs another approver.` : `Request #${shortId(r.id)} ${decision}`);
       requests.reload();
     } catch (e) {
       notify.error(toRequestError(e).message);
@@ -50,7 +56,8 @@ export function ApprovalsModule({ page }: ModuleProps) {
     clearSelection: () => void,
   ) => {
     let successCount = 0;
-    for (const req of selected.filter((r) => r.requestedBy !== userId)) {
+    const decidable = selected.filter((r) => r.requestedBy !== userId && !(decision === "approved" && r.signedOffBy?.includes(userId ?? "")));
+    for (const req of decidable) {
       try {
         await opsApi.decide(siteId, req.id, decision);
         successCount++;
@@ -58,7 +65,7 @@ export function ApprovalsModule({ page }: ModuleProps) {
         notify.error(`Failed to ${decision} request #${shortId(req.id)}: ${toRequestError(err).message}`);
       }
     }
-    notify.success(`Bulk operation complete: ${successCount} of ${selected.filter((r) => r.requestedBy !== userId).length} requests ${decision}`);
+    notify.success(`Bulk operation complete: ${successCount} of ${decidable.length} requests ${decision === "approved" ? "approved or signed off" : decision}`);
     clearSelection();
     requests.reload();
   };
@@ -87,27 +94,7 @@ export function ApprovalsModule({ page }: ModuleProps) {
     <>
       <PageHeader
         title={page.title}
-        subtitle="Submitted requests awaiting a decision with configurable SLA tracking."
-        actions={
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1 font-mono text-xs font-bold text-slate-600 dark:text-slate-300">
-              <Clock className="h-3.5 w-3.5 text-[#FBBC04]" />
-              SLA Threshold:
-            </span>
-            <select
-              value={slaSeconds}
-              onChange={(e) => setSlaSeconds(Number(e.target.value))}
-              aria-label="SLA Threshold Preset"
-              className="h-8 rounded-full border-2 border-[#1E293B] bg-white px-3 font-mono text-xs font-bold text-[#0F172A] shadow-[2px_2px_0px_#1E293B] focus:border-[#FBBC04] focus:outline-none dark:border-[#334155] dark:bg-[#131B2E] dark:text-[#F8FAFC]"
-            >
-              {SLA_PRESETS.map((p) => (
-                <option key={p.seconds} value={p.seconds}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        }
+        subtitle="Requests waiting for a decision. Deadlines and second approvals are set in the site's approval settings."
       />
       {requests.loading && !requests.data && <LoadingState />}
       {requests.error ? <ErrorState error={requests.error} onRetry={requests.reload} /> : null}
@@ -125,37 +112,11 @@ export function ApprovalsModule({ page }: ModuleProps) {
             { key: "qty", header: "Qty", align: "right", render: (r) => totalQuantity(r) },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
             {
-              key: "sla",
-              header: "SLA Status",
-              render: (r) => {
-                const elapsedSeconds = r.statusChangedAt
-                  ? Math.floor((now - new Date(r.statusChangedAt).getTime()) / 1000)
-                  : r.ageSeconds ?? 0;
-                const remaining = slaSeconds - elapsedSeconds;
-                const breached = remaining <= 0;
-
-                const formatRemaining = (sec: number) => {
-                  const s = Math.abs(sec);
-                  if (s < 60) return `${s}s`;
-                  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
-                  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-                };
-
-                return (
-                  <div className="flex items-center gap-2 font-mono text-xs">
-                    {breached ? (
-                      <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#FF5C5C]/50 bg-[#FF5C5C]/15 px-2 py-0.5 text-[10px] font-bold text-[#FF5C5C] animate-pulse">
-                        ⚠️ SLA BREACHED (+{formatRemaining(remaining)})
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#34A853]/40 bg-[#34A853]/10 px-2 py-0.5 text-[10px] font-semibold text-[#34A853] dark:text-[#4ADE80]">
-                        ⏱️ {formatRemaining(remaining)} REMAINING
-                      </span>
-                    )}
-                  </div>
-                );
-              },
+              key: "approvals",
+              header: "Approvals",
+              render: (r) => `${r.signedOffBy?.length ?? 0} of ${r.requiredApprovals ?? 1}`,
             },
+            { key: "sla", header: "Deadline", render: (r) => <Deadline request={r} now={now} /> },
             { key: "created", header: "Submitted", render: (r) => formatDateTime(r.createdAt) },
             {
               key: "actions",
@@ -165,7 +126,11 @@ export function ApprovalsModule({ page }: ModuleProps) {
                   <span className="text-xs text-muted">Your own request: another approver must decide</span>
                 ) : canDecide ? (
                   <div className="flex gap-2">
-                    <Button variant="primary" loading={busy === r.id} onClick={() => decide(r, "approved")} aria-label={`Approve request ${shortId(r.id)}`}>Approve</Button>
+                    {r.signedOffBy?.includes(userId ?? "") ? (
+                      <span className="text-xs text-muted">You approved; waiting for another approver</span>
+                    ) : (
+                      <Button variant="primary" loading={busy === r.id} onClick={() => decide(r, "approved")} aria-label={`Approve request ${shortId(r.id)}`}>Approve</Button>
+                    )}
                     <Button disabled={busy === r.id} onClick={() => decide(r, "rejected")} aria-label={`Reject request ${shortId(r.id)}`}>Reject</Button>
                   </div>
                 ) : (

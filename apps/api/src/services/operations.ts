@@ -51,7 +51,28 @@ const toStockItem = (r: typeof s.inventoryItems.$inferSelect, cfg: SiteConfigura
 
 type LineRow = typeof s.requestLines.$inferSelect & { sku: string; name: string };
 
-const toRequest = (r: typeof s.requests.$inferSelect, lines: LineRow[], cfg: SiteConfiguration | null): RequestRecord => ({
+const approvalSettings = (cfg: SiteConfiguration | null) => cfg?.modules.nodes.find((n) => n.moduleType === "approval")?.config ?? {};
+
+/** The deadline and reminder times for a waiting request, from the site's approval settings. */
+function deadlines(r: typeof s.requests.$inferSelect, cfg: SiteConfiguration | null) {
+  const { slaHours, reminderHours } = approvalSettings(cfg);
+  const after = (hours: unknown) =>
+    r.status === "submitted" && typeof hours === "number" && hours > 0 ? new Date(r.statusChangedAt.getTime() + hours * 3_600_000).toISOString() : null;
+  return { dueAt: after(slaHours), remindAt: after(reminderHours) };
+}
+
+async function signOffs(tx: Tx, siteId: string, requestIds: string[]) {
+  const byRequest = new Map<string, string[]>();
+  if (requestIds.length === 0) return byRequest;
+  const rows = await tx.select().from(s.approvalSteps).where(and(eq(s.approvalSteps.siteId, siteId), inArray(s.approvalSteps.requestId, requestIds)));
+  for (const r of rows) byRequest.set(r.requestId, [...(byRequest.get(r.requestId) ?? []), r.decidedBy]);
+  return byRequest;
+}
+
+const toRequest = (r: typeof s.requests.$inferSelect, lines: LineRow[], cfg: SiteConfiguration | null, signedOffBy: string[] = []): RequestRecord => ({
+  requiredApprovals: r.requiredApprovals,
+  signedOffBy,
+  ...deadlines(r, cfg),
   id: r.id,
   siteId: r.siteId,
   lines: lines.map((l) => ({ id: l.id, itemId: l.itemId, sku: l.sku, name: l.name, quantity: l.quantity, extras: cfg ? visibleExtras(cfg, "request_line", l.extras) : {} })),
@@ -152,7 +173,8 @@ export async function listRequests(db: Database, a: Actor, page: number, pageSiz
     const rows = await tx.select().from(s.requests).where(eq(s.requests.siteId, a.siteId)).orderBy(desc(s.requests.createdAt)).limit(pageSize).offset((page - 1) * pageSize);
     const lines = await linesFor(tx, a.siteId, rows.map((r) => r.id));
     const cfg = await activeConfig(tx, a.siteId);
-    return { items: rows.map((r) => toRequest(r, lines.get(r.id) ?? [], cfg)), page, pageSize, total };
+    const signed = await signOffs(tx, a.siteId, rows.map((r) => r.id));
+    return { items: rows.map((r) => toRequest(r, lines.get(r.id) ?? [], cfg, signed.get(r.id))), page, pageSize, total };
   });
 }
 
@@ -161,7 +183,7 @@ export async function getRequest(db: Database, a: Actor, id: string): Promise<Re
     const [row] = await tx.select().from(s.requests).where(and(eq(s.requests.siteId, a.siteId), eq(s.requests.id, id)));
     if (!row) throw notFound("Request not found");
     const lines = (await linesFor(tx, a.siteId, [id])).get(id) ?? [];
-    return toRequest(row, lines, await activeConfig(tx, a.siteId));
+    return toRequest(row, lines, await activeConfig(tx, a.siteId), (await signOffs(tx, a.siteId, [id])).get(id));
   });
 }
 
@@ -185,15 +207,20 @@ export async function createRequest(
   const linesInput = "lines" in input && input.lines ? input.lines : [{ itemId: (input as { itemId: string }).itemId, quantity: (input as { quantity: number }).quantity }];
   return db.withTenant(scope(a), async (tx) => {
     const itemIds = linesInput.map((l) => l.itemId);
-    const found = await tx.select({ id: s.inventoryItems.id }).from(s.inventoryItems).where(and(eq(s.inventoryItems.siteId, a.siteId), inArray(s.inventoryItems.id, itemIds)));
+    const found = await tx.select({ id: s.inventoryItems.id, unitCost: s.inventoryItems.unitCost }).from(s.inventoryItems).where(and(eq(s.inventoryItems.siteId, a.siteId), inArray(s.inventoryItems.id, itemIds)));
     if (found.length !== new Set(itemIds).size) throw notFound("Item not found");
     const active = await getActiveRelease(tx, a.siteId);
     if (!active) throw conflict("no_active_release", "Site has no active configuration release");
     const cfg = parseStoredConfig(active.configuration);
     const cleaned = linesInput.map((l) => ({ ...l, extras: validateExtras(cfg, "request_line", l.extras, { requireAll: true }) }));
+    const { secondApprovalAboveQuantity: aboveQuantity, secondApprovalAboveValue: aboveValue } = approvalSettings(cfg);
+    const cost = new Map(found.map((i) => [i.id, Number(i.unitCost)]));
+    const quantity = linesInput.reduce((sum, l) => sum + l.quantity, 0);
+    const value = linesInput.reduce((sum, l) => sum + l.quantity * (cost.get(l.itemId) ?? 0), 0);
+    const needsSecond = (typeof aboveQuantity === "number" && quantity > aboveQuantity) || (typeof aboveValue === "number" && value > aboveValue);
     const [row] = await tx
       .insert(s.requests)
-      .values({ siteId: a.siteId, status: "submitted", requestedBy: a.userId, releaseVersion: active.version, note: input.note ?? null })
+      .values({ siteId: a.siteId, status: "submitted", requestedBy: a.userId, releaseVersion: active.version, note: input.note ?? null, requiredApprovals: needsSecond ? 2 : 1 })
       .returning();
     const lines = await tx
       .insert(s.requestLines)
@@ -216,7 +243,7 @@ async function lockItem(tx: Tx, siteId: string, itemId: string) {
 export async function createItem(
   db: Database,
   a: Actor,
-  input: { sku: string; name: string; unit: string; reorderLevel: number; openingQuantity: number; extras?: Record<string, unknown> | undefined },
+  input: { sku: string; name: string; unit: string; reorderLevel: number; openingQuantity: number; unitCost?: number | undefined; extras?: Record<string, unknown> | undefined },
 ): Promise<StockItem> {
   return db.withTenant(scope(a), async (tx) => {
     const active = await getActiveRelease(tx, a.siteId);
@@ -229,7 +256,7 @@ export async function createItem(
     if (taken) throw conflict("duplicate_sku", `An item with SKU "${input.sku}" already exists`);
     const [row] = await tx
       .insert(s.inventoryItems)
-      .values({ siteId: a.siteId, sku: input.sku, name: input.name, unit: input.unit, reorderLevel: input.reorderLevel, onHand: input.openingQuantity, extras })
+      .values({ siteId: a.siteId, sku: input.sku, name: input.name, unit: input.unit, reorderLevel: input.reorderLevel, onHand: input.openingQuantity, unitCost: (input.unitCost ?? 0).toFixed(2), extras })
       .returning();
     if (input.openingQuantity > 0) {
       await tx.insert(s.stockLedger).values({ siteId: a.siteId, itemId: row!.id, delta: input.openingQuantity, balanceAfter: input.openingQuantity, reason: "opening-balance", refType: "item", refId: row!.id, actorId: a.userId, configVersion: active.version });
@@ -273,7 +300,7 @@ export async function updateItem(
   db: Database,
   a: Actor,
   itemId: string,
-  input: { name?: string | undefined; unit?: string | undefined; reorderLevel?: number | undefined; extras?: Record<string, unknown> | undefined },
+  input: { name?: string | undefined; unit?: string | undefined; reorderLevel?: number | undefined; unitCost?: number | undefined; extras?: Record<string, unknown> | undefined },
 ): Promise<StockItem> {
   return db.withTenant(scope(a), async (tx) => {
     const active = await getActiveRelease(tx, a.siteId);
@@ -287,7 +314,7 @@ export async function updateItem(
       if (v === null) delete merged[k];
       else merged[k] = v;
     }
-    const details = { name: input.name, unit: input.unit, reorderLevel: input.reorderLevel };
+    const details = { name: input.name, unit: input.unit, reorderLevel: input.reorderLevel, unitCost: input.unitCost?.toFixed(2) };
     const [updated] = await tx.update(s.inventoryItems).set({ ...details, extras: merged, updatedAt: new Date() }).where(eq(s.inventoryItems.id, itemId)).returning();
     const changed = [...Object.entries(details).filter(([, v]) => v !== undefined).map(([k]) => k), ...Object.keys(cleaned)];
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "item.updated", entityType: "inventory_item", entityId: itemId, metadata: { keys: changed }, configVersion: active.version, requestId: a.requestId });
@@ -308,12 +335,23 @@ export async function decideRequest(db: Database, a: Actor, requestId: string, d
     if (!canTransition(requestTransitions, req.status, decision)) {
       throw conflict("invalid_transition", `A request in status "${req.status}" cannot become "${decision}"`);
     }
+    const signed = (await signOffs(tx, a.siteId, [requestId])).get(requestId) ?? [];
+    if (decision === "approved") {
+      if (signed.includes(a.userId)) throw conflict("already_approved", "You have already approved this request. Another approver must give the next approval.");
+      if (signed.length + 1 < req.requiredApprovals) {
+        // Not the last approval needed: record it and leave the request waiting (its deadline keeps running).
+        await tx.insert(s.approvalSteps).values({ siteId: a.siteId, requestId, decidedBy: a.userId, comment: comment ?? null });
+        const current = await getActiveRelease(tx, a.siteId);
+        await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "request.signed-off", entityType: "request", entityId: requestId, metadata: { approval: signed.length + 1, of: req.requiredApprovals }, configVersion: current?.version, requestId: a.requestId });
+        return toRequest(req, (await linesFor(tx, a.siteId, [requestId])).get(requestId) ?? [], await activeConfig(tx, a.siteId), [...signed, a.userId]);
+      }
+    }
     await tx.insert(s.approvals).values({ siteId: a.siteId, requestId, decision, decidedBy: a.userId, comment: comment ?? null });
     const [updated] = await tx.update(s.requests).set({ status: decision, updatedAt: new Date(), statusChangedAt: new Date() }).where(and(eq(s.requests.id, requestId), eq(s.requests.status, "submitted"))).returning();
     if (!updated) throw conflict("invalid_transition", "Request changed concurrently");
     const active = await getActiveRelease(tx, a.siteId);
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: `request.${decision}`, entityType: "request", entityId: requestId, configVersion: active?.version, requestId: a.requestId });
-    return toRequest(updated, (await linesFor(tx, a.siteId, [requestId])).get(requestId) ?? [], await activeConfig(tx, a.siteId));
+    return toRequest(updated, (await linesFor(tx, a.siteId, [requestId])).get(requestId) ?? [], await activeConfig(tx, a.siteId), signed);
   });
 }
 

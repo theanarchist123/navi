@@ -125,6 +125,8 @@ export const moduleDefinitions: readonly ModuleDefinition[] = [
     configFields: [
       { key: "slaHours", label: "SLA timeout (hours)", type: "number", required: false },
       { key: "reminderHours", label: "Reminder after (hours)", type: "number", required: false },
+      { key: "secondApprovalAboveQuantity", label: "Second approval above quantity", type: "number", required: false },
+      { key: "secondApprovalAboveValue", label: "Second approval above value", type: "number", required: false },
     ],
     permissions: ["approval:view", "approval:decide"],
     defaults: {},
