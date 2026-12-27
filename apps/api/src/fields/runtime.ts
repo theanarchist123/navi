@@ -1,11 +1,9 @@
-import type { FieldDefinition, FieldEntity, SiteConfiguration } from "@opshub/contracts";
+import { fieldsFor, type RecordField, type RecordFieldEntity, type SiteConfiguration } from "@opshub/contracts";
 import { AppError } from "../utils/errors.js";
 
 export type Extras = Record<string, unknown>;
 
-const fieldsOf = (config: SiteConfiguration, entity: FieldEntity): FieldDefinition[] => config.fields.filter((f) => f.entity === entity);
-
-function checkValue(f: FieldDefinition, v: unknown): string | null {
+function checkValue(f: RecordField, v: unknown): string | null {
   switch (f.type) {
     case "text":
       return typeof v === "string" && v.length <= 500 ? null : "must be text of at most 500 characters";
@@ -23,8 +21,8 @@ function checkValue(f: FieldDefinition, v: unknown): string | null {
  * are accepted so a client holding an older config can't lose data; unknown keys are rejected.
  * Required-ness is enforced only for visible fields. `null` means "clear this value" when `allowClear`.
  */
-export function validateExtras(config: SiteConfiguration, entity: FieldEntity, input: Extras | undefined, opts: { requireAll: boolean; allowClear?: boolean }): Extras {
-  const defs = new Map(fieldsOf(config, entity).map((f) => [f.key, f]));
+export function validateExtras(config: SiteConfiguration, entity: RecordFieldEntity, input: Extras | undefined, opts: { requireAll: boolean; allowClear?: boolean }): Extras {
+  const defs = new Map(fieldsFor(config, entity).map((f) => [f.key, f]));
   const out: Extras = {};
   const problems: { path: string; message: string }[] = [];
   for (const [key, value] of Object.entries(input ?? {})) {
@@ -53,10 +51,10 @@ export function validateExtras(config: SiteConfiguration, entity: FieldEntity, i
 }
 
 /** Values safe to show: hidden and undefined fields are stripped (they remain stored in the database). */
-export function visibleExtras(config: SiteConfiguration, entity: FieldEntity, stored: unknown): Extras {
+export function visibleExtras(config: SiteConfiguration, entity: RecordFieldEntity, stored: unknown): Extras {
   const out: Extras = {};
   if (typeof stored !== "object" || stored === null) return out;
   const values = stored as Extras;
-  for (const f of fieldsOf(config, entity)) if (!f.hidden && values[f.key] !== undefined) out[f.key] = values[f.key];
+  for (const f of fieldsFor(config, entity)) if (!f.hidden && values[f.key] !== undefined) out[f.key] = values[f.key];
   return out;
 }

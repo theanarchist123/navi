@@ -9,6 +9,7 @@ import {
   type ReturnStatus,
 } from "@opshub/contracts";
 import { ErrorState, LoadingState } from "../../components/feedback";
+import { describeExtras, FieldInput, filled, visibleFields } from "../../components/FieldInputs";
 import { RecordView } from "../../components/tables/RecordView";
 import { Button, PageHeader, Panel, SelectField, StatusBadge, TextField } from "../../components/ui";
 import { useAsync } from "../../hooks/useAsync";
@@ -22,7 +23,8 @@ import { notify } from "../../stores/toast";
 const RETURN_STATUSES: ReturnStatus[] = ["initiated", "inspected", "restocked", "rejected"];
 
 export function ReturnsModule({ page, layout }: ModuleProps) {
-  const { siteId, permissions } = useSiteRuntime();
+  const { siteId, config, permissions } = useSiteRuntime();
+  const fields = visibleFields(config, "return");
   const returns = useAsync(() => opsApi.returns(siteId), [siteId]);
   const [initiating, setInitiating] = useState(false);
   const canProcess = permissions.has("return:process");
@@ -113,6 +115,7 @@ export function ReturnsModule({ page, layout }: ModuleProps) {
             { key: "item", header: "Item", render: (r) => (r.sku ? `${r.sku} · ${r.name}` : "—") },
             { key: "qty", header: "Quantity", align: "right", render: (r) => `${r.quantity} items` },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+            ...(fields.length ? [{ key: "extras", header: "Details", render: (r: ReturnRecord) => describeExtras(fields, r.extras) || "—" }] : []),
             { key: "created", header: "Initiated", render: (r) => formatDateTime(r.createdAt) },
             ...(canProcess
               ? [
@@ -163,6 +166,8 @@ export function ReturnsModule({ page, layout }: ModuleProps) {
 }
 
 function ReturnForm({ siteId, onDone }: { siteId: string; onDone: () => void }) {
+  const fields = visibleFields(useSiteRuntime().config, "return");
+  const [extras, setExtras] = useState<Record<string, unknown>>({});
   const assignments = useAsync(() => opsApi.assignments(siteId), [siteId]);
   const form = useForm<CreateReturnPayload>({
     resolver: zodResolver(createReturnPayloadSchema),
@@ -174,7 +179,7 @@ function ReturnForm({ siteId, onDone }: { siteId: string; onDone: () => void }) 
 
   const submit = form.handleSubmit(async (values) => {
     try {
-      await opsApi.createReturn(siteId, values);
+      await opsApi.createReturn(siteId, fields.length ? { ...values, extras: filled(extras) } : values);
       notify.success("Return initiated");
       onDone();
     } catch (e) {
@@ -217,6 +222,9 @@ function ReturnForm({ siteId, onDone }: { siteId: string; onDone: () => void }) 
             error={errors.quantity?.message}
             {...form.register("quantity", { valueAsNumber: true })}
           />
+          {fields.map((f) => (
+            <FieldInput key={f.id} field={f} value={extras[f.key]} onChange={(v) => setExtras((x) => ({ ...x, [f.key]: v }))} />
+          ))}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onDone}>Cancel</Button>
             <Button type="submit" variant="primary" disabled={isSubmitting}>

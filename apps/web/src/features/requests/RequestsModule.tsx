@@ -87,7 +87,10 @@ function LineList({ lines }: { lines: RequestRecord["lines"] }) {
   return (
     <ul>
       {lines.map((l) => (
-        <li key={l.id}>{l.sku} — {l.name} × {l.quantity}</li>
+        <li key={l.id}>
+          {l.sku} — {l.name} × {l.quantity}
+          {Object.keys(l.extras ?? {}).length > 0 && <span className="text-muted"> ({Object.entries(l.extras ?? {}).map(([k, v]) => `${k}: ${String(v)}`).join(", ")})</span>}
+        </li>
       ))}
     </ul>
   );
@@ -95,7 +98,7 @@ function LineList({ lines }: { lines: RequestRecord["lines"] }) {
 
 function RequestForm({ siteId, onDone }: { siteId: string; onDone: () => void }) {
   const { config } = useSiteRuntime();
-  const lineFields = visibleFields(config.fields, "request_line");
+  const lineFields = visibleFields(config, "request_line");
   const items = useAsync(() => opsApi.items(siteId), [siteId]);
   const [isScanning, setIsScanning] = useState(false);
   const form = useForm<StandardCreateRequestPayload>({

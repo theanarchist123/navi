@@ -1,8 +1,15 @@
 import type { InputHTMLAttributes } from "react";
-import type { FieldDefinition } from "@opshub/contracts";
+import { fieldsFor, type RecordField as FieldDefinition, type RecordFieldEntity, type SiteConfiguration } from "@opshub/contracts";
 import { TextField } from "./ui";
 
-export const visibleFields = (fields: FieldDefinition[], entity: FieldDefinition["entity"]) => fields.filter((f) => f.entity === entity && !f.hidden);
+export const visibleFields = (config: SiteConfiguration, entity: RecordFieldEntity) => fieldsFor(config, entity).filter((f) => !f.hidden);
+
+/** Drops empty values before sending. */
+export const filled = (extras: Record<string, unknown>) => Object.fromEntries(Object.entries(extras).filter(([, v]) => v !== undefined && v !== ""));
+
+/** "Label: value" for each field that has one. */
+export const describeExtras = (fields: FieldDefinition[], extras: Record<string, unknown> | undefined) =>
+  fields.flatMap((f) => (extras?.[f.key] === undefined ? [] : [`${f.label}: ${String(extras[f.key])}`])).join(", ");
 
 /** Converts raw form input to the value type a field stores; empty input means "no value". */
 export function parseFieldValue(type: FieldDefinition["type"], raw: unknown): unknown {

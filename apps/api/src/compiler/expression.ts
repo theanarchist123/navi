@@ -118,3 +118,44 @@ export function checkExpression(
   const resultType = visit(ast);
   return issues.length > 0 ? { issues } : { resultType, issues };
 }
+
+export type ExpressionValue = number | string | boolean;
+
+/**
+ * Evaluates an already type-checked expression by walking its syntax tree (nothing is executed as code).
+ * Returns null when an input is missing or the result is not a finite value (e.g. division by zero).
+ */
+export function evaluateExpression(expression: string, values: Record<string, ExpressionValue>): ExpressionValue | null {
+  const fns: Record<string, (...a: number[]) => number> = { min: Math.min, max: Math.max, abs: Math.abs, round: Math.round };
+  const ops: Record<string, (a: any, b: any) => ExpressionValue> = {
+    "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b, "/": (a, b) => a / b, "%": (a, b) => a % b,
+    "<": (a, b) => a < b, ">": (a, b) => a > b, "<=": (a, b) => a <= b, ">=": (a, b) => a >= b,
+    "==": (a, b) => a === b, "!=": (a, b) => a !== b, "&&": (a, b) => a && b, "||": (a, b) => a || b,
+  };
+  const visit = (n: Node): ExpressionValue | null => {
+    if (n.type === "Literal") return n.value as ExpressionValue;
+    if (n.type === "Identifier") return Object.hasOwn(values, String(n.name)) ? values[String(n.name)]! : null;
+    if (n.type === "UnaryExpression") {
+      const v = visit(n.argument as Node);
+      return v === null ? null : n.operator === "!" ? !v : -(v as number);
+    }
+    if (n.type === "BinaryExpression") {
+      const l = visit(n.left as Node);
+      const r = visit(n.right as Node);
+      const op = ops[String(n.operator)];
+      return l === null || r === null || !op ? null : op(l, r);
+    }
+    if (n.type === "CallExpression") {
+      const fn = fns[String((n.callee as Node).name)];
+      const args = (n.arguments as Node[]).map(visit);
+      return fn && args.every((a) => typeof a === "number") ? fn(...(args as number[])) : null;
+    }
+    return null;
+  };
+  try {
+    const result = visit(jsep(expression) as unknown as Node);
+    return typeof result === "number" && !Number.isFinite(result) ? null : result;
+  } catch {
+    return null;
+  }
+}

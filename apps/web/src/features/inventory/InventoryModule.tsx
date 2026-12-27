@@ -23,7 +23,7 @@ const levelBadge = (i: StockItem, threshold: number) =>
 export function InventoryModule({ node, page }: ModuleProps) {
   const { siteId, config, permissions } = useSiteRuntime();
   const [creating, setCreating] = useState(false);
-  const fields = visibleFields(config.fields, "inventory_item");
+  const fields = visibleFields(config, "inventory_item");
   const threshold = typeof node.config.lowStockThreshold === "number" ? node.config.lowStockThreshold : 0;
   const items = useAsync(() => opsApi.items(siteId), [siteId]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -48,6 +48,9 @@ export function InventoryModule({ node, page }: ModuleProps) {
     { key: "reorder", header: "Reorder level", align: "right", render: (i) => i.reorderLevel },
     { key: "level", header: "Stock level", render: (i) => levelBadge(i, threshold) },
     ...fields.map((f): Column<StockItem> => ({ key: `field-${f.id}`, header: f.label, render: (i) => (i.extras[f.key] === undefined ? "—" : String(i.extras[f.key])) })),
+    ...config.calculatedFieldDefinitions
+      .filter((d) => items.data?.items.some((i) => i.calculated?.some((c) => c.id === d.id)))
+      .map((d): Column<StockItem> => ({ key: `calc-${d.id}`, header: d.label, render: (i) => String(i.calculated?.find((c) => c.id === d.id)?.value ?? "—") })),
     { key: "updated", header: "Updated", render: (i) => formatDateTime(i.updatedAt) },
     {
       key: "qr",
@@ -157,7 +160,7 @@ function ItemDetail({
 }) {
   const { config, permissions } = useSiteRuntime();
   const detail = useAsync(() => opsApi.item(siteId, itemId), [siteId, itemId]);
-  const fields = visibleFields(config.fields, "inventory_item");
+  const fields = visibleFields(config, "inventory_item");
   const canEdit = permissions.has("inventory:manage");
   const [draft, setDraft] = useState<Record<string, unknown>>({});
   const [saving, setSaving] = useState(false);

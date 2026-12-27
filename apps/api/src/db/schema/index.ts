@@ -374,6 +374,7 @@ export const returnRecords = pgTable(
     assignmentId: uuid("assignment_id").notNull(),
     /** Which line of the assigned request is being given back. Null only for returns made before this was recorded. */
     requestLineId: uuid("request_line_id"),
+    extras: jsonb("extras").notNull().default(sql`'{}'::jsonb`),
     quantity: integer("quantity").notNull(),
     status: returnStatus("status").notNull().default("initiated"),
     createdBy: uuid("created_by")
@@ -401,6 +402,7 @@ export const repairRecords = pgTable(
       .notNull()
       .references(() => sites.id, { onDelete: "restrict" }),
     boardSerial: text("board_serial").notNull(),
+    extras: jsonb("extras").notNull().default(sql`'{}'::jsonb`),
     status: repairStatus("status").notNull().default("received"),
     technicianId: uuid("technician_id").references(() => users.id, { onDelete: "set null" }),
     releaseVersion: integer("release_version").notNull(),

@@ -15,6 +15,8 @@ export const stockItemSchema = z.object({
   onHand: z.number().int().min(0),
   reorderLevel: z.number().int().min(0),
   extras: z.record(z.string(), z.unknown()).default({}),
+  /** Values of the site's calculated fields for this item. */
+  calculated: z.array(z.object({ id: z.string(), label: z.string(), value: z.union([z.number(), z.string(), z.boolean()]) })).optional(),
   updatedAt: isoTimestamp,
 });
 export type StockItem = z.infer<typeof stockItemSchema>;
@@ -87,6 +89,7 @@ export const returnRecordSchema = z.object({
   name: z.string().nullable().default(null),
   quantity: z.number().int().min(1),
   status: returnStatusSchema,
+  extras: z.record(z.string(), z.unknown()).optional(),
   createdAt: isoTimestamp,
 });
 export type ReturnRecord = z.infer<typeof returnRecordSchema>;
@@ -95,6 +98,7 @@ export const repairRecordSchema = z.object({
   id: uuid,
   siteId: uuid,
   boardSerial: z.string(),
+  extras: z.record(z.string(), z.unknown()).optional(),
   status: repairStatusSchema,
   createdAt: isoTimestamp,
 });
@@ -222,6 +226,7 @@ export const createReturnPayloadSchema = z.object({
   /** Required when the assignment covers more than one item. */
   requestLineId: uuid.optional(),
   quantity: z.number().int().min(1, "Quantity must be at least 1").max(1_000_000),
+  extras: z.record(z.string(), z.unknown()).optional(),
 });
 export type CreateReturnPayload = z.infer<typeof createReturnPayloadSchema>;
 
@@ -232,6 +237,7 @@ export type UpdateReturnStatusPayload = z.infer<typeof updateReturnStatusPayload
 
 export const createRepairPayloadSchema = z.object({
   boardSerial: z.string().min(1, "Serial number is required").max(100),
+  extras: z.record(z.string(), z.unknown()).optional(),
 });
 export type CreateRepairPayload = z.infer<typeof createRepairPayloadSchema>;
 

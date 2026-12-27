@@ -20,6 +20,7 @@ import { recordAudit } from "../audit/audit.js";
 import type { Database, Tx } from "../db/scoped.js";
 import * as s from "../db/schema/index.js";
 import { validateExtras, visibleExtras } from "../fields/runtime.js";
+import { evaluateExpression, type ExpressionValue } from "../compiler/expression.js";
 import { getActiveRelease, parseStoredConfig } from "../repositories/releases.js";
 import { canTransition, repairTransitions, requestTransitions, returnTransitions } from "../workflows/transitions.js";
 import { AppError, conflict, notFound } from "../utils/errors.js";
@@ -46,10 +47,26 @@ const toStockItem = (r: typeof s.inventoryItems.$inferSelect, cfg: SiteConfigura
   onHand: r.onHand,
   reorderLevel: r.reorderLevel,
   extras: cfg ? visibleExtras(cfg, "inventory_item", r.extras) : {},
+  calculated: cfg ? calculatedValues(cfg, r) : [],
   updatedAt: r.updatedAt.toISOString(),
 });
 
 type LineRow = typeof s.requestLines.$inferSelect & { sku: string; name: string };
+
+/** The site's calculated fields for one item, from its stock figures and item fields (never cost figures). */
+function calculatedValues(cfg: SiteConfiguration, r: typeof s.inventoryItems.$inferSelect) {
+  if (!cfg.calculatedFieldDefinitions.length) return [];
+  const values: Record<string, ExpressionValue> = {};
+  for (const [key, v] of Object.entries(visibleExtras(cfg, "inventory_item", r.extras))) {
+    if (typeof v === "number" || typeof v === "string" || typeof v === "boolean") values[key] = v;
+  }
+  values.onHand = r.onHand;
+  values.reorderLevel = r.reorderLevel;
+  return cfg.calculatedFieldDefinitions.flatMap((d) => {
+    const value = evaluateExpression(d.expression, values);
+    return value === null ? [] : [{ id: d.id, label: d.label, value }];
+  });
+}
 
 const approvalSettings = (cfg: SiteConfiguration | null) => cfg?.modules.nodes.find((n) => n.moduleType === "approval")?.config ?? {};
 
@@ -124,7 +141,8 @@ const toConsumption = (r: typeof s.consumptionRecords.$inferSelect): Consumption
   createdAt: r.createdAt.toISOString(),
 });
 
-const toReturn = (r: typeof s.returnRecords.$inferSelect, item?: { sku: string; name: string } | null): ReturnRecord => ({
+const toReturn = (r: typeof s.returnRecords.$inferSelect, item: { sku: string; name: string } | null | undefined, cfg: SiteConfiguration | null): ReturnRecord => ({
+  extras: cfg ? visibleExtras(cfg, "return", r.extras) : {},
   id: r.id,
   siteId: r.siteId,
   assignmentId: r.assignmentId,
@@ -136,7 +154,8 @@ const toReturn = (r: typeof s.returnRecords.$inferSelect, item?: { sku: string; 
   createdAt: r.createdAt.toISOString(),
 });
 
-const toRepair = (r: typeof s.repairRecords.$inferSelect): RepairRecord => ({
+const toRepair = (r: typeof s.repairRecords.$inferSelect, cfg: SiteConfiguration | null): RepairRecord => ({
+  extras: cfg ? visibleExtras(cfg, "repair", r.extras) : {},
   id: r.id,
   siteId: r.siteId,
   boardSerial: r.boardSerial,
@@ -459,7 +478,8 @@ export async function listReturns(db: Database, a: Actor, page: number, pageSize
           .where(and(eq(s.requestLines.siteId, a.siteId), inArray(s.requestLines.id, lineIds)))
       : [];
     const byLine = new Map(items.map((i) => [i.lineId, i]));
-    return { items: rows.map((r) => toReturn(r, byLine.get(r.requestLineId ?? ""))), page, pageSize, total };
+    const cfg = await activeConfig(tx, a.siteId);
+    return { items: rows.map((r) => toReturn(r, byLine.get(r.requestLineId ?? ""), cfg)), page, pageSize, total };
   });
 }
 
@@ -472,7 +492,7 @@ const openReturns = (tx: Tx, siteId: string, assignmentId: string) =>
 const markFulfilled = (tx: Tx, requestId: string) =>
   tx.update(s.requests).set({ status: "fulfilled", updatedAt: new Date(), statusChangedAt: new Date() }).where(and(eq(s.requests.id, requestId), eq(s.requests.status, "assigned")));
 
-export async function createReturn(db: Database, a: Actor, input: { assignmentId: string; requestLineId?: string | undefined; quantity: number }): Promise<ReturnRecord> {
+export async function createReturn(db: Database, a: Actor, input: { assignmentId: string; requestLineId?: string | undefined; quantity: number; extras?: Record<string, unknown> | undefined }): Promise<ReturnRecord> {
   return db.withTenant(scope(a), async (tx) => {
     // Same lock as consumption, so concurrent returns and usage cannot both claim the same units.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${input.assignmentId}))`);
@@ -489,7 +509,10 @@ export async function createReturn(db: Database, a: Actor, input: { assignmentId
     if (input.quantity > available) {
       throw conflict("invalid_quantity", `Only ${available} unit(s) of ${line.sku} can still be returned from this assignment`);
     }
+    const cfg = await activeConfig(tx, a.siteId);
+    const extras = cfg ? validateExtras(cfg, "return", input.extras, { requireAll: true }) : {};
     const [row] = await tx.insert(s.returnRecords).values({
+      extras,
       siteId: a.siteId,
       assignmentId: input.assignmentId,
       requestLineId: line.id,
@@ -498,7 +521,7 @@ export async function createReturn(db: Database, a: Actor, input: { assignmentId
       createdBy: a.userId,
     }).returning();
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "return.initiated", entityType: "return", entityId: row!.id, metadata: { assignmentId: input.assignmentId, quantity: input.quantity }, requestId: a.requestId });
-    return toReturn(row!, line);
+    return toReturn(row!, line, cfg);
   });
 }
 
@@ -541,7 +564,7 @@ export async function updateReturnStatus(db: Database, a: Actor, returnId: strin
       if (assignment && used + restocked >= assignment.quantity) await markFulfilled(tx, assignment.requestId);
     }
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: `return.${toStatus}`, entityType: "return", entityId: returnId, requestId: a.requestId });
-    return toReturn(updated!);
+    return toReturn(updated!, undefined, await activeConfig(tx, a.siteId));
   });
 }
 
@@ -551,17 +574,21 @@ export async function listRepairs(db: Database, a: Actor, page: number, pageSize
   return db.withTenant(scope(a), async (tx) => {
     const [{ total } = { total: 0 }] = await tx.select({ total: count() }).from(s.repairRecords).where(eq(s.repairRecords.siteId, a.siteId));
     const rows = await tx.select().from(s.repairRecords).where(eq(s.repairRecords.siteId, a.siteId)).orderBy(desc(s.repairRecords.createdAt)).limit(pageSize).offset((page - 1) * pageSize);
-    return { items: rows.map(toRepair), page, pageSize, total };
+    const cfg = await activeConfig(tx, a.siteId);
+    return { items: rows.map((r) => toRepair(r, cfg)), page, pageSize, total };
   });
 }
 
-export async function createRepair(db: Database, a: Actor, input: { boardSerial: string }): Promise<RepairRecord> {
+export async function createRepair(db: Database, a: Actor, input: { boardSerial: string; extras?: Record<string, unknown> | undefined }): Promise<RepairRecord> {
   return db.withTenant(scope(a), async (tx) => {
     const active = await getActiveRelease(tx, a.siteId);
     if (!active) throw conflict("no_active_release", "Site has no active configuration release");
     const [existing] = await tx.select().from(s.repairRecords).where(and(eq(s.repairRecords.siteId, a.siteId), eq(s.repairRecords.boardSerial, input.boardSerial)));
     if (existing) throw conflict("duplicate_serial", `A repair record for board serial "${input.boardSerial}" already exists`);
+    const cfg = parseStoredConfig(active.configuration);
+    const extras = validateExtras(cfg, "repair", input.extras, { requireAll: true });
     const [row] = await tx.insert(s.repairRecords).values({
+      extras,
       siteId: a.siteId,
       boardSerial: input.boardSerial,
       status: "received",
@@ -569,7 +596,7 @@ export async function createRepair(db: Database, a: Actor, input: { boardSerial:
       releaseVersion: active.version,
     }).returning();
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: "repair.received", entityType: "repair", entityId: row!.id, metadata: { boardSerial: input.boardSerial }, requestId: a.requestId });
-    return toRepair(row!);
+    return toRepair(row!, cfg);
   });
 }
 
@@ -586,7 +613,7 @@ export async function updateRepairStatus(db: Database, a: Actor, repairId: strin
       updatedAt: new Date(),
     }).where(and(eq(s.repairRecords.siteId, a.siteId), eq(s.repairRecords.id, repairId))).returning();
     await recordAudit(tx, { siteId: a.siteId, actorId: a.userId, action: `repair.${toStatus}`, entityType: "repair", entityId: repairId, requestId: a.requestId });
-    return toRepair(updated!);
+    return toRepair(updated!, await activeConfig(tx, a.siteId));
   });
 }
 

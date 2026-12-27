@@ -155,6 +155,24 @@ export const siteConfigurationSchema = z.object({
 });
 export type SiteConfiguration = z.infer<typeof siteConfigurationSchema>;
 
+/** The forms that can carry extra fields, and the module whose custom fields appear on each. */
+export const RECORD_FIELD_MODULES = { inventory_item: "inventory", request_line: "request", return: "return-management", repair: "pcb-repair" } as const;
+export type RecordFieldEntity = keyof typeof RECORD_FIELD_MODULES;
+export type RecordField = Omit<FieldDefinition, "entity">;
+
+/** Every extra field on one form: the site's data fields plus custom fields set on that module. */
+export function fieldsFor(config: Pick<SiteConfiguration, "fields" | "customFields" | "modules">, entity: RecordFieldEntity): RecordField[] {
+  const out: RecordField[] = (config.fields ?? []).filter((f) => f.entity === entity);
+  const taken = new Set(out.map((f) => f.key));
+  const nodeIds = new Set(config.modules.nodes.filter((n) => n.moduleType === RECORD_FIELD_MODULES[entity]).map((n) => n.id));
+  for (const f of config.customFields ?? []) {
+    if (!nodeIds.has(f.nodeId) || taken.has(f.name)) continue;
+    taken.add(f.name);
+    out.push({ id: f.id, key: f.name, label: f.name, type: f.type === "string" ? "text" : f.type, required: f.required, hidden: false });
+  }
+  return out;
+}
+
 export const validationIssueSchema = z.object({
   severity: z.enum(["error", "warning"]),
   stage: z.string(),

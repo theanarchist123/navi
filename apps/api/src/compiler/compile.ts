@@ -1,3 +1,4 @@
+import { fieldsFor, RECORD_FIELD_MODULES } from "@opshub/contracts";
 import {
   siteConfigurationSchema,
   type ConfigurationValidationResult,
@@ -197,6 +198,10 @@ export function compileConfiguration(input: unknown): CompileOutput {
     const k = `${f.nodeId}:${f.name.toLowerCase()}`;
     if (fieldNames.has(k)) issues.push(error("fields", "fields.duplicate", `Duplicate custom field "${f.name}" on node "${f.nodeId}"`, `customFields.${i}`));
     fieldNames.add(k);
+    const type = nodeById.get(f.nodeId)?.moduleType;
+    if (type && !Object.values(RECORD_FIELD_MODULES).includes(type as never)) {
+      issues.push(warning("fields", "fields.not-shown", `Custom field "${f.name}" will not appear: only Inventory, Request, Returns and PCB Repair forms have custom fields`, `customFields.${i}`));
+    }
   });
 
   // Stage 12b: Excel report policies.
@@ -237,7 +242,10 @@ export function compileConfiguration(input: unknown): CompileOutput {
   });
 
   // Stage 14: calculated-field expressions (parsed and type-checked, never executed).
+  const itemValues = new Set(["onHand", "reorderLevel", ...fieldsFor(config, "inventory_item").map((x) => x.key)]);
   config.calculatedFieldDefinitions.forEach((f, i) => {
+    const unknown = Object.keys(f.inputs).filter((name) => !itemValues.has(name));
+    if (unknown.length) issues.push(warning("expressions", "expression.not-shown", `${f.id} will not be shown: ${unknown.join(", ")} is not an item value (use onHand, reorderLevel or an item field)`, `calculatedFieldDefinitions.${i}`));
     const checked = checkExpression(f.expression, f.inputs);
     for (const iss of checked.issues) issues.push(error("expressions", iss.code, `${f.id}: ${iss.message}`, `calculatedFieldDefinitions.${i}`));
     if (checked.resultType && checked.resultType !== f.resultType) {

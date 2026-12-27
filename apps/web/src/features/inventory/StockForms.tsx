@@ -32,7 +32,7 @@ const money = (v: string): number | undefined | null => (v.trim() === "" ? undef
 
 export function NewItemForm({ onDone, onCancel }: { onDone: (item: StockItem) => void; onCancel: () => void }) {
   const { siteId, config } = useSiteRuntime();
-  const fields = visibleFields(config.fields, "inventory_item");
+  const fields = visibleFields(config, "inventory_item");
   const [form, setForm] = useState({ sku: "", name: "", unit: "each", reorderLevel: "0", openingQuantity: "0", unitCost: "" });
   const [extras, setExtras] = useState<Record<string, unknown>>({});
   const { saving, run } = useSave();

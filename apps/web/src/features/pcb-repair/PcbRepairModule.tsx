@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { FieldInput, filled, visibleFields } from "../../components/FieldInputs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -117,6 +119,7 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
             { key: "serial", header: "Board Serial", render: (r) => <span className="font-mono font-medium">{r.boardSerial}</span> },
             { key: "id", header: "Job ID", render: (r) => `#${shortId(r.id)}` },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+            { key: "extras", header: "Details", render: (r) => Object.entries(r.extras ?? {}).map(([k, v]) => `${k}: ${String(v)}`).join(", ") || "—" },
             { key: "created", header: "Logged", render: (r) => formatDateTime(r.createdAt) },
             ...(canUpdate
               ? [
@@ -148,6 +151,9 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
           detail={(r) => (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               <dt className="text-muted">Serial</dt><dd className="font-mono font-medium">{r.boardSerial}</dd>
+              {Object.entries(r.extras ?? {}).map(([k, v]) => (
+                <Fragment key={k}><dt className="text-muted">{k}</dt><dd>{String(v)}</dd></Fragment>
+              ))}
               <dt className="text-muted">Status</dt><dd><StatusBadge status={r.status} /></dd>
               <dt className="text-muted">Job ID</dt><dd>#{shortId(r.id)}</dd>
               <dt className="text-muted">Received</dt><dd>{formatDateTime(r.createdAt)}</dd>
@@ -162,6 +168,8 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
 
 
 function RepairForm({ siteId, onDone }: { siteId: string; onDone: () => void }) {
+  const fields = visibleFields(useSiteRuntime().config, "repair");
+  const [extras, setExtras] = useState<Record<string, unknown>>({});
   const form = useForm<CreateRepairPayload>({
     resolver: zodResolver(createRepairPayloadSchema),
     defaultValues: { boardSerial: "" },
@@ -170,7 +178,7 @@ function RepairForm({ siteId, onDone }: { siteId: string; onDone: () => void }) 
 
   const submit = form.handleSubmit(async (values) => {
     try {
-      await opsApi.createRepair(siteId, values);
+      await opsApi.createRepair(siteId, fields.length ? { ...values, extras: filled(extras) } : values);
       notify.success("PCB registered for repair");
       onDone();
     } catch (e) {
@@ -187,6 +195,9 @@ function RepairForm({ siteId, onDone }: { siteId: string; onDone: () => void }) 
           error={errors.boardSerial?.message}
           {...form.register("boardSerial")}
         />
+        {fields.map((f) => (
+          <FieldInput key={f.id} field={f} value={extras[f.key]} onChange={(v) => setExtras((x) => ({ ...x, [f.key]: v }))} />
+        ))}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onDone}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={isSubmitting}>
