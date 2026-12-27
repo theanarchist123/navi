@@ -125,5 +125,4 @@ export function OfflineBanner() {
   );
 }
 
-export { DeadZoneBanner } from "./DeadZoneBanner";
 

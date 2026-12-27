@@ -59,7 +59,7 @@ describe("login form", () => {
   });
 
   it.each([
-    ["Platform Admin", "admin@opshub.local", "Trust Console"],
+    ["Platform Admin", "admin@opshub.local", "Security checks"],
     ["Storekeeper", "storekeeper@opshub.local", "Optical Scanning"],
     ["Technician", "technician@opshub.local", "PCB Repairs"],
     ["Approver", "approver@opshub.local", "SLA Breaches"],

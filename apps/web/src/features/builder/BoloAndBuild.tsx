@@ -264,7 +264,7 @@ export function BoloAndBuild({ config, defs, onApplyConfig }: BoloAndBuildProps)
       if (!parsed.success) {
         setAiStatus("error");
         setFeedback(parsed.message);
-        notify.error("Bolo & Build: Unrecognized instruction");
+        notify.error("That instruction was not understood");
         return;
       }
 
@@ -329,7 +329,7 @@ export function BoloAndBuild({ config, defs, onApplyConfig }: BoloAndBuildProps)
           <div>
             <div className="flex items-center gap-2">
               <span className="font-['Outfit',sans-serif] text-xs font-black uppercase tracking-wider text-[#1E293B] dark:text-white">
-                Bolo & Build
+                Describe a change
               </span>
               <span className="rounded-full border border-[#1E293B] bg-[#4285F4]/10 px-2 py-0.2 font-mono text-[10px] font-bold text-[#1E293B] dark:border-[#334155] dark:bg-[#4285F4]/20 dark:text-[#93C5FD]">
                 AI Architect (hi-IN · mr-IN · en-IN)
@@ -347,7 +347,7 @@ export function BoloAndBuild({ config, defs, onApplyConfig }: BoloAndBuildProps)
             onClick={() => setIsOpen(!isOpen)}
             className="h-8 text-xs"
           >
-            {isOpen ? "Close Assistant" : "Open Bolo & Build"}
+            {isOpen ? "Close" : "Describe a change"}
           </Button>
         </div>
       </div>

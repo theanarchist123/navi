@@ -20,8 +20,8 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "OpsHub",
-        short_name: "OpsHub",
+        name: "NAVI",
+        short_name: "NAVI",
         description: "Configuration-driven industrial operations platform",
         theme_color: "#4F46E5",
         background_color: "#F8FAFC",

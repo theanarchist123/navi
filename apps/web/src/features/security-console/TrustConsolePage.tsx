@@ -153,7 +153,7 @@ export function TrustConsolePage() {
       {proofs.data && (
         <>
           <div className="mt-4">
-            <Panel title="ENVIRONMENT TELEMETRY">
+            <Panel title="Environment">
               <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
                 <div className="rounded border border-border bg-[#111313] p-2.5">
                   <dt className="text-muted uppercase text-[10px]">Runtime Mode</dt>
@@ -215,7 +215,7 @@ export function TrustConsolePage() {
       {/* Tenant Isolation Panel */}
       <div className="mt-4">
         <Panel
-          title="Tenant Isolation Live Invariant"
+          title="Sites cannot see each other's data"
           actions={
             <Button onClick={() => setIsoTrigger((i) => i + 1)} loading={isolation.loading} aria-label="Run isolation check">
               Run isolation check

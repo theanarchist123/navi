@@ -26,9 +26,7 @@ import type { ModuleType } from "@opshub/contracts";
 import { OfflineBanner } from "../components/feedback";
 import { ThemeToggle } from "../components/ui";
 import { CommandPalette } from "../components/palette/CommandPalette";
-import { OperationsFeedDrawer } from "../components/feed/OperationsFeedDrawer";
 import { BarcodeScannerModal } from "../components/barcode/BarcodeScannerModal";
-import { NotificationBell } from "../components/notifications/NotificationBell";
 import { useSession } from "../stores/session";
 import { useSiteRuntime } from "./context";
 
@@ -65,7 +63,7 @@ function useNav(): { main: NavEntry[]; platform: NavEntry[] } {
   });
   const platform: NavEntry[] = [];
   if (permissions.has("config:manage")) {
-    platform.push({ to: `/opshub/bolo-build`, label: "Bolo & Build Studio", icon: Sparkles });
+    platform.push({ to: `/opshub/bolo-build`, label: "Describe a change", icon: Sparkles });
     platform.push({ to: `${basePath}/admin/builder`, label: "Configuration builder", icon: GitBranch });
     platform.push({ to: `${basePath}/admin/releases`, label: "Releases", icon: History });
   }
@@ -194,7 +192,6 @@ export function SiteShell({ title, children }: { title: string; children: ReactN
   const roleName = membership?.roles.join(", ") || "Member";
   const [compact, setCompact] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const [isFeedOpen, setIsFeedOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   useEffect(() => {
@@ -245,19 +242,6 @@ export function SiteShell({ title, children }: { title: string; children: ReactN
 
       <button
         type="button"
-        onClick={() => setIsFeedOpen(true)}
-        className="flex items-center gap-1.5 h-8 rounded-full border-2 border-[#1E293B] bg-emerald-50 px-2.5 font-mono text-xs font-bold text-emerald-800 shadow-[2px_2px_0px_#1E293B] hover:bg-emerald-100 transition dark:border-[#334155] dark:bg-emerald-950/40 dark:text-emerald-300"
-        title="Live Operations Telemetry Stream"
-      >
-        <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-        </span>
-        <span className="hidden sm:inline">LIVE OPS</span>
-      </button>
-
-      <button
-        type="button"
         onClick={() => setIsScannerOpen(true)}
         className="h-8 w-8 inline-flex items-center justify-center rounded-full border-2 border-[#1E293B] bg-white text-[#0F172A] shadow-[2px_2px_0px_#1E293B] hover:-translate-y-0.5 active:translate-y-0.5 transition dark:border-[#334155] dark:bg-[#1E293B] dark:text-white"
         title="Scan Barcode / QR Tag"
@@ -265,7 +249,6 @@ export function SiteShell({ title, children }: { title: string; children: ReactN
         <ScanLine className="h-4 w-4 text-[#FBBC04]" />
       </button>
 
-      <NotificationBell onOpenFeed={() => setIsFeedOpen(true)} />
       <ThemeToggle />
     </div>
   );
@@ -307,11 +290,6 @@ export function SiteShell({ title, children }: { title: string; children: ReactN
         isOpen={isPaletteOpen}
         onClose={() => setIsPaletteOpen(false)}
         onOpenScanner={() => setIsScannerOpen(true)}
-        onOpenActivityFeed={() => setIsFeedOpen(true)}
-      />
-      <OperationsFeedDrawer
-        isOpen={isFeedOpen}
-        onClose={() => setIsFeedOpen(false)}
       />
       <BarcodeScannerModal
         isOpen={isScannerOpen}

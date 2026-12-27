@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { DeadZoneBanner, SkeletonLoader, Toaster } from "../components/feedback";
+import { SkeletonLoader, Toaster } from "../components/feedback";
 import { LoginPage } from "../features/auth/LoginPage";
 import { SiteRoute } from "../runtime/SiteRoutes";
 import { WebsiteRoute } from "../runtime/WebsiteRenderer";
@@ -50,7 +50,6 @@ export function App() {
   }, [restore]);
   return (
     <BrowserRouter>
-      <DeadZoneBanner />
       <AppRoutes />
       <Toaster />
     </BrowserRouter>

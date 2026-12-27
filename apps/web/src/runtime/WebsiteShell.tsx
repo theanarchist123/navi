@@ -138,7 +138,7 @@ function AdminLink() {
   if (!permissions.has("config:manage")) return null;
   return (
     <Link to={`/s/${slug}/admin/builder`} className="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-medium md:inline-flex" style={{ border: "1px solid var(--ws-border)", borderRadius: "var(--ws-btn-radius)", color: "var(--ws-text-2)", background: "var(--ws-surface)" }}>
-      <PencilRuler className="h-3.5 w-3.5" aria-hidden /> Edit in OpsHub
+      <PencilRuler className="h-3.5 w-3.5" aria-hidden /> Edit in NAVI
     </Link>
   );
 }
@@ -193,7 +193,7 @@ function HeaderBand({ theme, title }: { theme: WebsiteTheme; title: string }) {
 function Footer() {
   return (
     <footer className="mt-10 pb-2 text-center text-xs" style={{ color: "var(--ws-muted)" }}>
-      Built with <Link to="/" className="font-medium underline-offset-2 hover:underline" style={{ color: "var(--ws-text-2)" }}>OpsHub</Link>
+      Built with <Link to="/" className="font-medium underline-offset-2 hover:underline" style={{ color: "var(--ws-text-2)" }}>NAVI</Link>
     </footer>
   );
 }

@@ -236,7 +236,7 @@ export function BoloBuildPage() {
             </span>
             <div className="flex flex-col">
               <span className="font-['Outfit',sans-serif] text-sm font-black tracking-tight text-[#0F172A] dark:text-white">
-                OpsHub / Bolo &amp; Build
+                NAVI / Describe a change
               </span>
               <span className="font-mono text-[10px] font-bold text-[#64748B] dark:text-slate-400">
                 AI-Powered Configuration Studio
@@ -363,7 +363,7 @@ export function BoloBuildPage() {
             <span className="font-bold text-[#0F172A] dark:text-white">Site Scope:</span>{" "}
             <span className="font-mono text-[#64748B] dark:text-slate-400">{selectedSite?.name}</span>
             <div className="mt-1 text-[10px] text-[#64748B] dark:text-slate-500">
-              RLS tenant data strictly isolated to {selectedSite?.slug}
+              Changes apply only to {selectedSite?.slug}
             </div>
           </div>
         </aside>
@@ -384,7 +384,7 @@ export function BoloBuildPage() {
                 </div>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
                   Describe operational workflows, permission gating, or module requirements in natural language.
-                  Bolo &amp; Build will compile a validated, structured proposal for review.
+                  NAVI will prepare a validated, structured proposal for review.
                 </p>
 
                 {/* Multiline Editor */}

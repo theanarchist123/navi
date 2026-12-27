@@ -18,9 +18,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { EmptyState, ErrorState, LoadingState, OfflineBanner } from "../../components/feedback";
 import { Badge, Button, Panel, ThemeToggle } from "../../components/ui";
 import { CommandPalette } from "../../components/palette/CommandPalette";
-import { OperationsFeedDrawer } from "../../components/feed/OperationsFeedDrawer";
 import { BarcodeScannerModal } from "../../components/barcode/BarcodeScannerModal";
-import { NotificationBell } from "../../components/notifications/NotificationBell";
 import { saveBlob, toRequestError } from "../../lib/api";
 import { useAsync } from "../../hooks/useAsync";
 import { hubApi, opsApi, sitesApi } from "../../services";
@@ -66,7 +64,6 @@ export function HubPage() {
   const last = sites.data?.find((s) => s.slug === lastSlug);
 
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const [isFeedOpen, setIsFeedOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   useEffect(() => {
@@ -96,7 +93,7 @@ export function HubPage() {
               NAVI Command
             </span>
             <span className="rounded-full border-2 border-[#1E293B] bg-[#FBBC04] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#0F172A] uppercase shadow-[1px_1px_0px_#1E293B]">
-              MULTI-SITE FLEET
+              ALL SITES
             </span>
           </div>
         </div>
@@ -113,7 +110,6 @@ export function HubPage() {
             </kbd>
           </button>
 
-          <NotificationBell onOpenFeed={() => setIsFeedOpen(true)} />
           <ThemeToggle />
 
           <Link
@@ -121,7 +117,7 @@ export function HubPage() {
             className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-[#4285F4] px-3.5 py-1.5 font-mono text-xs font-bold text-white shadow-[2px_2px_0px_#1E293B] hover:bg-[#3367D6]"
             title="AI-Powered Operational Configuration Studio"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#FBBC04] fill-[#FBBC04]" aria-hidden /> BOLO & BUILD
+            <Sparkles className="h-3.5 w-3.5 text-[#FBBC04] fill-[#FBBC04]" aria-hidden /> DESCRIBE A CHANGE
           </Link>
 
           {session?.user.isPlatformAdmin && (
@@ -137,7 +133,7 @@ export function HubPage() {
               to="/trust"
               className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#0F172A] hover:bg-slate-50 dark:border-[#334155] dark:bg-[#1E293B] dark:text-white"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#34A853]" aria-hidden /> TRUST CONSOLE
+              <ShieldCheck className="h-3.5 w-3.5 text-[#34A853]" aria-hidden /> SECURITY CHECKS
             </Link>
           )}
           <span className="hidden font-mono text-xs font-bold text-slate-600 sm:inline dark:text-slate-300">{session?.user.displayName}</span>
@@ -164,10 +160,10 @@ export function HubPage() {
           <div>
             <div className="mb-1.5 inline-flex items-center gap-2 rounded-full bg-[#3B82F6]/15 px-3 py-1 font-mono text-xs font-bold text-[#2563EB] dark:bg-[#3B82F6]/25 dark:text-[#93C5FD]">
               <span className="h-2 w-2 rounded-full bg-[#2563EB] dark:bg-[#60A5FA]" />
-              COMMAND CENTER · MULTI-BUSINESS TELEMETRY
+              ALL YOUR SITES
             </div>
             <h1 className="font-['Outfit',sans-serif] text-3xl font-black tracking-tight text-[#0F172A] dark:text-white">
-              Industrial Operations Fleet
+              Operations overview
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               Real-time synchronization across Central Stores, Service Centre, and Distribution sites.
@@ -180,7 +176,7 @@ export function HubPage() {
         </div>
 
         {/* Cross-site Overview Section */}
-        {overview.loading && !overview.data && <LoadingState label="Polling operational fleet telemetry…" />}
+        {overview.loading && !overview.data && <LoadingState label="Loading your sites…" />}
         {overview.error ? (
           <div className="mb-6">
             <ErrorState error={overview.error} onRetry={overview.reload} />
@@ -190,9 +186,9 @@ export function HubPage() {
           <section className="mb-8" aria-labelledby="hub-kpi-heading">
             <div className="mb-3 flex items-center justify-between font-mono text-xs uppercase tracking-wider text-white">
               <h2 id="hub-kpi-heading" className="font-bold bg-white/20 px-3 py-1 rounded-full text-white backdrop-blur-xs">
-                // FLEET METRICS TELEMETRY
+                // ACROSS ALL SITES
               </h2>
-              <span className="bg-white/20 px-2.5 py-1 rounded-full text-white text-[11px]">DATA SOURCE: REPLICATED NODES</span>
+              <span className="bg-white/20 px-2.5 py-1 rounded-full text-white text-[11px]">LIVE FROM THE DATABASE</span>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <KpiTile
@@ -298,14 +294,14 @@ export function HubPage() {
             <h2 id="sites-heading" className="font-bold bg-white/20 px-3 py-1 rounded-full text-white backdrop-blur-xs">
               // DEPLOYED SITES ({sites.data?.length ?? 0})
             </h2>
-            <span className="bg-white/20 px-2.5 py-1 rounded-full text-white text-[11px]">ISOLATED TENANT WORKSPACES</span>
+            <span className="bg-white/20 px-2.5 py-1 rounded-full text-white text-[11px]">EACH SITE'S DATA IS SEPARATE</span>
           </div>
           {sites.loading && <LoadingState />}
           {sites.error ? <ErrorState error={sites.error} onRetry={sites.reload} /> : null}
           {sites.data && sites.data.length === 0 && (
             <EmptyState
-              title={session?.user.isPlatformAdmin ? "No sites in fleet" : "No sites assigned"}
-              hint={session?.user.isPlatformAdmin ? "Click '+NEW SITE' above or use 'Bolo & Build' to initialize an operational tenant workspace." : "Ask a platform administrator to add you to a site."}
+              title={session?.user.isPlatformAdmin ? "No sites yet" : "No sites assigned"}
+              hint={session?.user.isPlatformAdmin ? "Use '+NEW SITE' above to create your first site." : "Ask a platform administrator to add you to a site."}
             />
           )}
           {sites.data && sites.data.length > 0 && (
@@ -360,11 +356,6 @@ export function HubPage() {
         isOpen={isPaletteOpen}
         onClose={() => setIsPaletteOpen(false)}
         onOpenScanner={() => setIsScannerOpen(true)}
-        onOpenActivityFeed={() => setIsFeedOpen(true)}
-      />
-      <OperationsFeedDrawer
-        isOpen={isFeedOpen}
-        onClose={() => setIsFeedOpen(false)}
       />
       <BarcodeScannerModal
         isOpen={isScannerOpen}

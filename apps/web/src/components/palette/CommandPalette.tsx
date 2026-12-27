@@ -10,7 +10,6 @@ import {
   LayoutDashboard,
   Moon,
   QrCode,
-  Radio,
   Search,
   ShieldCheck,
   Sun,
@@ -27,7 +26,6 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   onOpenScanner?: () => void;
-  onOpenActivityFeed?: () => void;
 }
 
 interface CommandItem {
@@ -41,7 +39,7 @@ interface CommandItem {
   shortcut?: string;
 }
 
-export function CommandPalette({ isOpen, onClose, onOpenScanner, onOpenActivityFeed }: Props) {
+export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -101,22 +99,6 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner, onOpenActivityF
         },
         keywords: ["barcode", "qr", "scanner", "camera", "sku"],
         shortcut: "⌘B",
-      });
-    }
-
-    if (onOpenActivityFeed) {
-      list.push({
-        id: "open-activity",
-        category: "Tools",
-        title: "Live Operations Telemetry Stream",
-        subtitle: "Open real-time radar activity feed drawer",
-        icon: Radio,
-        action: () => {
-          onClose();
-          onOpenActivityFeed();
-        },
-        keywords: ["feed", "stream", "live", "telemetry", "events", "radar", "updates"],
-        shortcut: "⌘L",
       });
     }
 
@@ -222,7 +204,7 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner, onOpenActivityF
     }
 
     return list;
-  }, [resolvedTheme, toggleTheme, onOpenScanner, onOpenActivityFeed, runtime, session, navigate, onClose]);
+  }, [resolvedTheme, toggleTheme, onOpenScanner, runtime, session, navigate, onClose]);
 
   // Filter commands by query
   const filtered = useMemo(() => {

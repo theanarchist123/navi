@@ -23,6 +23,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { opsApi, sitesApi } from "../../services";
 import { useSiteRuntime } from "../context";
 import type { ModuleProps } from "../registry";
+import { SetupChecklist } from "./SetupChecklist";
 import { notify } from "../../stores/toast";
 
 function CircularGauge({
@@ -166,6 +167,8 @@ export function DashboardModule({ page }: ModuleProps) {
           </div>
         }
       />
+
+      <SetupChecklist />
 
       {/* Industrial Operational Ticker Tape */}
       <div className="mb-6 overflow-hidden rounded-xl border-2 border-[#1E293B] bg-white px-4 py-2 font-mono text-xs text-[#0F172A] shadow-[3px_3px_0px_#1E293B] dark:border-[#334155] dark:bg-[#0D1424] dark:text-white dark:shadow-[3px_3px_0px_#020617]">

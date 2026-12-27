@@ -30,7 +30,7 @@ export function AccessControl({ value, onChange, users, roles, alwaysIds }: { va
       <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[3px] border border-[#303432] bg-[#111313] px-3 py-2.5">
         <span>
           <span className="block text-sm font-medium text-[#F5F5F0]">All users</span>
-          <span className="block text-[11px] text-[#A5A8A6]">Everyone with an OpsHub account today</span>
+          <span className="block text-[11px] text-[#A5A8A6]">Everyone with a NAVI account today</span>
         </span>
         <span className="relative inline-flex">
           <input type="checkbox" role="switch" className="peer sr-only" checked={all} onChange={(e) => onChange({ ...value, mode: e.target.checked ? "all" : "selected" })} aria-label="All users" />

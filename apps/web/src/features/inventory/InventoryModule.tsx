@@ -140,7 +140,6 @@ export function InventoryModule({ node, page }: ModuleProps) {
           onClose={() => setQrItem(null)}
           sku={qrItem.sku}
           name={qrItem.name}
-          location={`BIN-${qrItem.sku.slice(0, 3)}-01`}
         />
       )}
     </>

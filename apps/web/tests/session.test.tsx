@@ -46,7 +46,7 @@ describe("return to where you were after signing in again", () => {
   it("sends an unauthenticated visitor to login and back to the page they wanted", async () => {
     vi.mocked(authApi.login).mockResolvedValue(session);
     app({ pathname: "/s/central-stores" });
-    expect(await screen.findByRole("heading", { name: "Sign in to OpsHub" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sign in to NAVI" })).toBeInTheDocument();
     await signIn();
     expect(await screen.findByText("SITE PAGE")).toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe("session handling", () => {
     useSession.setState({ status: "unknown", session: null });
     app({ pathname: "/s/central-stores" });
 
-    expect(await screen.findByRole("heading", { name: "Sign in to OpsHub" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sign in to NAVI" })).toBeInTheDocument();
     const restoring = useSession.getState().restore();
     await waitFor(() => expect(authApi.me).toHaveBeenCalled());
     resolveMe(session);
@@ -98,7 +98,7 @@ describe("session handling", () => {
     expect(await screen.findByText("HOME")).toBeInTheDocument();
     // This is the state change the HTTP layer's failure handler makes when a refresh is refused.
     useSession.setState({ session: null, status: "anonymous" });
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Sign in to OpsHub" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Sign in to NAVI" })).toBeInTheDocument());
   });
 
   it("logging out forgets the remembered site", async () => {

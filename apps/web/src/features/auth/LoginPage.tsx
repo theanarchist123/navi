@@ -13,7 +13,7 @@ const demoPersonas = [
     id: "platform-admin",
     label: "Platform Admin",
     email: "admin@opshub.local",
-    scope: ["Global Fleet", "Site Genesis", "Trust Console", "Visual Builder"],
+    scope: ["All sites", "New sites", "Security checks", "Visual Builder"],
     icon: ShieldCheck,
   },
   {
@@ -93,7 +93,7 @@ export function LoginPage() {
 
       <div className="pointer-events-none absolute bottom-12 left-10 z-0 hidden lg:block -rotate-6">
         <div className="flex items-center gap-2 rounded-2xl border-2 border-[#1E293B] bg-[#34A853] p-3 text-xs font-black text-white shadow-[4px_4px_0px_#1E293B]">
-          <span>⚡ MULTI-SITE FLEET</span>
+          <span>⚡ MULTI-SITE</span>
         </div>
       </div>
 
@@ -149,7 +149,7 @@ export function LoginPage() {
             </div>
 
             <p className="mt-4 text-sm font-medium leading-relaxed text-[#475569]">
-              Direct operational control for inventory ledgering, automated approval routing, precision material assignment, and real-time site telemetry.
+              Direct operational control for inventory ledgering, automated approval routing, precision material assignment, and live site dashboards.
             </p>
 
             {/* DevFest Sticker Multi-Site Blueprint */}
@@ -164,7 +164,7 @@ export function LoginPage() {
                   <p className="text-[10px] text-[#64748B] font-bold">Stock & Ledger</p>
                 </div>
                 <div className="rounded-xl border-2 border-[#1E293B] bg-[#FBBC04] p-2.5 shadow-[2px_2px_0px_#1E293B]">
-                  <p className="font-['Outfit',sans-serif] text-xs font-black text-[#0F172A]">OpsHub Engine</p>
+                  <p className="font-['Outfit',sans-serif] text-xs font-black text-[#0F172A]">NAVI</p>
                   <p className="text-[10px] text-[#0F172A] font-bold">Runtime Kernel</p>
                 </div>
                 <div className="rounded-xl border-2 border-[#1E293B] bg-white p-2.5 shadow-[2px_2px_0px_#1E293B]">
@@ -183,7 +183,7 @@ export function LoginPage() {
             <span>·</span>
             <span>ENCRYPTION: AES-256</span>
             <span>·</span>
-            <span>TELEMETRY: ACTIVE</span>
+            <span>MULTI-SITE OPERATIONS</span>
           </div>
           <span className="text-[#3B82F6] font-black">AUTH_VERSION: 2.5.0</span>
         </div>
@@ -216,7 +216,7 @@ export function LoginPage() {
               <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border-2 border-[#1E293B] bg-[#34A853] px-3 py-0.5 text-[10px] font-black uppercase text-white shadow-[2px_2px_0px_#1E293B]">
                 <span>●</span> OPERATOR ACCESS
               </div>
-              <h2 id="login-title" aria-label="Sign in to OpsHub" className="font-['Outfit',sans-serif] text-2xl sm:text-3xl font-black tracking-tight text-[#0F172A]">
+              <h2 id="login-title" aria-label="Sign in to NAVI" className="font-['Outfit',sans-serif] text-2xl sm:text-3xl font-black tracking-tight text-[#0F172A]">
                 Sign in to <span className="text-[#3B82F6]">NAVI</span>
               </h2>
               <p className="mt-1 text-xs font-medium text-[#64748B]">
