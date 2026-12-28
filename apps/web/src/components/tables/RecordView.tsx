@@ -29,14 +29,14 @@ export function RecordView<T>({ layout, caption, rows, rowKey, columns, groupBy,
   if (layout === "kanban" && groupBy && groups && card) {
     if (rows.length === 0) return <EmptyState title={emptyTitle ?? "No records"} {...(emptyHint ? { hint: emptyHint } : {})} />;
     return (
-      <div className="flex min-w-max gap-4 overflow-x-auto pb-4" role="group" aria-label={caption}>
+      <div className="flex flex-col gap-4 pb-4 md:flex-row md:overflow-x-auto" role="group" aria-label={caption}>
         {groups.map((g) => {
           const items = rows.filter((r) => groupBy(r) === g);
           return (
             <section
               key={g}
               aria-label={`${g} (${items.length})`}
-              className="devfest-card w-72 shrink-0 overflow-hidden bg-slate-50 transition-colors dark:bg-[#0B1120]"
+              className="devfest-card w-full shrink-0 overflow-hidden md:w-72 bg-slate-50 transition-colors dark:bg-[#0B1120]"
               onDragOver={(e) => {
                 if (onMove) e.preventDefault();
               }}
@@ -53,9 +53,9 @@ export function RecordView<T>({ layout, caption, rows, rowKey, columns, groupBy,
                   {items.length}
                 </span>
               </h3>
-              <ul className="flex min-h-[140px] flex-col gap-2.5 p-3">
+              <ul className="flex flex-col gap-2.5 p-3 md:min-h-[140px]">
                 {items.length === 0 && (
-                  <li className="grid place-items-center py-6 text-xs font-bold text-slate-400 dark:text-slate-500">Nothing in {g}</li>
+                  <li className="grid place-items-center py-2 text-xs text-muted md:py-6">Nothing in {g}</li>
                 )}
                 {items.map((r) => (
                   <li

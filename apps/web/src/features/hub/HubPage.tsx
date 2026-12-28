@@ -66,7 +66,7 @@ export function HubPage() {
     if (!s) return [];
     return [
       { n: s.overdueApprovals ?? 0, text: "overdue", tone: "danger" as const },
-      { n: s.pendingApprovals, text: "to approve", tone: "warning" as const },
+      { n: s.pendingApprovals, text: "awaiting approval", tone: "warning" as const },
       { n: s.lowStock ?? 0, text: "low stock", tone: "warning" as const },
       { n: s.openRepairs ?? 0, text: "in repair", tone: "info" as const },
     ].filter((p) => p.n > 0);

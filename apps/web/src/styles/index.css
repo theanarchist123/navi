@@ -143,8 +143,12 @@ nav [class*="overflow-x-auto"]::-webkit-scrollbar,
   font-weight: 600;
 }
 
-/* On phones each table row becomes a card: "Column   value" lines, with its buttons always visible. */
-@media (max-width: 767px) {
+/* Where a table would not fit (phones, tablets, side panels) each row becomes a card:
+   "Column   value" lines, with its buttons always visible. Follows the space available, not the screen. */
+.table-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 860px) {
   .stack-table, .stack-table tbody, .stack-table tr, .stack-table td { display: block; width: 100%; }
   .stack-table thead { display: none; }
   .stack-table tr { padding: 10px 14px; }

@@ -35,7 +35,7 @@ export function NewSitePage() {
   }
   return (
     <main className="mx-auto h-full w-full max-w-3xl overflow-auto p-4 text-ink sm:p-6">
-      <Link to="/" className="text-sm font-semibold underline">Back to all sites</Link>
+      <Link to="/" className="text-sm font-semibold text-ink underline">Back to all sites</Link>
       <h1 className="mt-3 text-2xl font-bold tracking-tight">Create a new site</h1>
       <p className="mb-4 mt-1 text-sm text-muted">Pick a starting point. You can add or remove screens later. If anything fails, no site is created.</p>
       {started ? <ProgressView job={started} onRestart={() => setStarted(null)} /> : <CreateForm onStarted={(jobId, request) => setStarted({ jobId, request })} />}

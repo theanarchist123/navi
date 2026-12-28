@@ -202,7 +202,7 @@ export function DataTable<T>({
       )}
 
       {/* Main Table Container */}
-      <div className="devfest-card overflow-x-auto">
+      <div className="table-wrap devfest-card overflow-x-auto">
         <table className="stack-table w-full border-collapse text-left text-sm text-ink">
           <caption className="sr-only">{caption}</caption>
           <thead>

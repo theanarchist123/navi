@@ -426,8 +426,8 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
 
   return (
     <>
-      <p className="devfest-card p-5 text-sm md:hidden">The builder needs a larger screen. Open this page on a laptop.</p>
-      <div className="hidden md:block">
+      <p className="devfest-card p-5 text-sm lg:hidden">The builder needs a larger screen. Open this page on a laptop.</p>
+      <div className="hidden lg:block">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-bold tracking-tight text-ink">Configuration builder</h1>
         <Badge tone={validation === null ? "neutral" : validation.valid ? "success" : "danger"}>{validation === null ? (web ? "Website draft" : dirty ? "Unvalidated changes" : "No changes") : validation.valid ? "Valid draft" : `${validation.errors.length} error(s)`}</Badge>
