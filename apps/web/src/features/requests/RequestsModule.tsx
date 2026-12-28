@@ -8,8 +8,9 @@ import { parseFieldValue, visibleFields } from "../../components/FieldInputs";
 import { RecordView } from "../../components/tables/RecordView";
 import { Button, PageHeader, Panel, SelectField, StatusBadge, TextField } from "../../components/ui";
 import { BarcodeScannerModal } from "../../components/barcode/BarcodeScannerModal";
+import { Lines } from "../../components/ui/Lines";
 import { useAsync } from "../../hooks/useAsync";
-import { formatDateTime, shortId, totalQuantity } from "../../lib/format";
+import { formatDateTime, shortId } from "../../lib/format";
 import { toRequestError } from "../../lib/api";
 import { useSiteRuntime } from "../../runtime/context";
 import type { ModuleProps } from "../../runtime/registry";
@@ -28,7 +29,7 @@ export function RequestsModule({ page, layout }: ModuleProps) {
     <>
       <PageHeader
         title={page.title}
-        subtitle="Requests raised against stock. Approval is required before material can be assigned."
+        subtitle="Ask for stock. It is issued after approval."
         actions={canCreate && <Button variant="primary" onClick={() => setCreating((v) => !v)} aria-expanded={creating}>New request</Button>}
       />
       {creating && (
@@ -56,24 +57,24 @@ export function RequestsModule({ page, layout }: ModuleProps) {
           emptyHint={canCreate ? "Use “New request” to raise the first one." : undefined}
           card={(r) => (
             <>
-              <p className="text-sm font-medium">#{shortId(r.id)} · {r.lines.length} item(s), qty {totalQuantity(r)}</p>
-              <p className="text-xs text-muted">{formatDateTime(r.createdAt)}</p>
+              <div className="text-sm font-medium"><Lines lines={r.lines} /></div>
+              <p className="text-xs text-muted">#{shortId(r.id)} · {r.requestedByName ?? "—"} · {formatDateTime(r.createdAt)}</p>
             </>
           )}
           columns={[
             { key: "id", header: "Request", render: (r) => <span className="font-medium">#{shortId(r.id)}</span> },
-            { key: "lines", header: "Items", align: "right", render: (r) => r.lines.length },
-            { key: "qty", header: "Qty", align: "right", render: (r) => totalQuantity(r) },
+            { key: "lines", header: "Items", render: (r) => <Lines lines={r.lines} /> },
+            { key: "by", header: "Asked by", render: (r) => r.requestedByName ?? "—" },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
-            { key: "ver", header: "Config v", align: "right", render: (r) => r.releaseVersion },
-            { key: "created", header: "Created", render: (r) => formatDateTime(r.createdAt) },
+            { key: "created", header: "Raised", render: (r) => formatDateTime(r.createdAt) },
           ]}
           detail={(r) => (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted">Request</dt><dd>#{shortId(r.id)}</dd>
               <dt className="text-muted">Status</dt><dd><StatusBadge status={r.status} /></dd>
+              <dt className="text-muted">Asked by</dt><dd>{r.requestedByName ?? "—"}</dd>
               <dt className="text-muted">Items</dt><dd><LineList lines={r.lines} /></dd>
-              <dt className="text-muted">Created</dt><dd>{formatDateTime(r.createdAt)}</dd>
+              <dt className="text-muted">Raised</dt><dd>{formatDateTime(r.createdAt)}</dd>
               <dt className="text-muted">Config version</dt><dd>{r.releaseVersion}</dd>
             </dl>
           )}
@@ -176,6 +177,7 @@ function RequestForm({ siteId, onDone }: { siteId: string; onDone: () => void })
               <ScanLine className="h-4 w-4 text-[#FBBC04]" /> Scan Barcode
             </Button>
             <Button type="submit" variant="primary" loading={isSubmitting}>Submit</Button>
+            <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
           </div>
         </form>
       )}

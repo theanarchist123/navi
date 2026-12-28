@@ -22,6 +22,8 @@ import { notify } from "../../stores/toast";
 
 const RETURN_STATUSES: ReturnStatus[] = ["initiated", "inspected", "restocked", "rejected"];
 
+const STEP_LABEL: Record<string, string> = { inspected: "Mark inspected", restocked: "Restock", rejected: "Reject" };
+
 export function ReturnsModule({ page, layout }: ModuleProps) {
   const { siteId, config, permissions } = useSiteRuntime();
   const fields = visibleFields(config, "return");
@@ -47,7 +49,7 @@ export function ReturnsModule({ page, layout }: ModuleProps) {
     <>
       <PageHeader
         title={page.title}
-        subtitle="Manage returned equipment, physical inspection triage, and stock restocking."
+        subtitle="Check returned items and put good ones back into stock."
         actions={
           <Button variant="primary" onClick={() => setInitiating((v) => !v)} aria-expanded={initiating}>
             Initiate return
@@ -90,22 +92,7 @@ export function ReturnsModule({ page, layout }: ModuleProps) {
                   {r.sku ? `${r.sku} · ` : ""}Assignment #{shortId(r.assignmentId)} · Qty: {r.quantity}
                 </p>
                 <p className="text-xs text-muted">{formatDateTime(r.createdAt)}</p>
-                {canProcess && next.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1 border-t border-line pt-2">
-                    {next.map((n: ReturnStatus) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => handleTransition(r, n)}
-                        className={`rounded px-2 py-1 text-xs font-medium text-white ${
-                          n === "restocked" ? "bg-emerald-600 hover:bg-emerald-700" : n === "rejected" ? "bg-rose-600 hover:bg-rose-700" : "bg-accent hover:opacity-90"
-                        }`}
-                      >
-                        {n === "restocked" ? "✓ Restock" : n === "rejected" ? "✕ Reject" : `Mark ${n}`}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {canProcess && next.length > 0 && <Steps next={next} onPick={(n) => handleTransition(r, n)} />}
               </div>
             );
           }}
@@ -121,30 +108,11 @@ export function ReturnsModule({ page, layout }: ModuleProps) {
               ? [
                   {
                     key: "actions",
-                    header: "Triage Actions",
+                    header: "Next step",
                     render: (r: ReturnRecord) => {
                       const next = returnTransitions[r.status] || [];
-                      if (next.length === 0) return <span className="text-xs text-muted">Archived</span>;
-                      return (
-                        <div className="flex gap-1">
-                          {next.map((n: ReturnStatus) => (
-                            <button
-                              key={n}
-                              type="button"
-                              onClick={() => handleTransition(r, n)}
-                              className={`rounded border px-2 py-0.5 text-xs font-medium ${
-                                n === "restocked"
-                                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                                  : n === "rejected"
-                                    ? "border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100"
-                                    : "border-line bg-surface hover:bg-slate-100"
-                              }`}
-                            >
-                              {n === "restocked" ? "Restock item" : n === "rejected" ? "Reject" : n}
-                            </button>
-                          ))}
-                        </div>
-                      );
+                      if (next.length === 0) return <span className="text-xs text-muted">Done</span>;
+                      return <Steps next={next} onPick={(n) => handleTransition(r, n)} />;
                     },
                   },
                 ]
@@ -162,6 +130,18 @@ export function ReturnsModule({ page, layout }: ModuleProps) {
         />
       )}
     </>
+  );
+}
+
+function Steps({ next, onPick }: { next: readonly ReturnStatus[]; onPick: (n: ReturnStatus) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {next.map((n) => (
+        <Button key={n} variant={n === "rejected" ? "secondary" : "primary"} onClick={() => onPick(n)}>
+          {STEP_LABEL[n] ?? n}
+        </Button>
+      ))}
+    </div>
   );
 }
 

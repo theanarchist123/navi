@@ -4,9 +4,10 @@ import type { StockItem } from "@opshub/contracts";
 import { FieldInput, visibleFields } from "../../components/FieldInputs";
 import { DataTable, type Column } from "../../components/tables/DataTable";
 import { ErrorState, LoadingState } from "../../components/feedback";
-import { Badge, Button, PageHeader, Panel } from "../../components/ui";
+import { Badge, Button, PageHeader } from "../../components/ui";
 import { BarcodeScannerModal } from "../../components/barcode/BarcodeScannerModal";
 import { QrCodeGeneratorModal } from "../../components/barcode/QrCodeGeneratorModal";
+import { Drawer } from "../../components/ui/Drawer";
 import { useAsync } from "../../hooks/useAsync";
 import { formatDateTime } from "../../lib/format";
 import { toRequestError } from "../../lib/api";
@@ -42,16 +43,16 @@ export function InventoryModule({ node, page }: ModuleProps) {
   };
 
   const columns: Column<StockItem>[] = [
-    { key: "sku", header: "SKU", render: (i) => <span className="font-medium">{i.sku}</span> },
+    { key: "sku", header: "SKU", render: (i) => <span className="whitespace-nowrap font-medium">{i.sku}</span> },
     { key: "name", header: "Item", render: (i) => i.name },
-    { key: "onHand", header: "On hand", align: "right", render: (i) => `${i.onHand} ${i.unit}` },
+    { key: "onHand", header: "On hand", align: "right", render: (i) => <span className="whitespace-nowrap">{i.onHand} {i.unit}</span> },
     { key: "reorder", header: "Reorder level", align: "right", render: (i) => i.reorderLevel },
     { key: "level", header: "Stock level", render: (i) => levelBadge(i, threshold) },
     ...fields.map((f): Column<StockItem> => ({ key: `field-${f.id}`, header: f.label, render: (i) => (i.extras[f.key] === undefined ? "—" : String(i.extras[f.key])) })),
     ...config.calculatedFieldDefinitions
       .filter((d) => items.data?.items.some((i) => i.calculated?.some((c) => c.id === d.id)))
       .map((d): Column<StockItem> => ({ key: `calc-${d.id}`, header: d.label, render: (i) => String(i.calculated?.find((c) => c.id === d.id)?.value ?? "—") })),
-    { key: "updated", header: "Updated", render: (i) => formatDateTime(i.updatedAt) },
+    { key: "updated", header: "Updated", render: (i) => <span className="whitespace-nowrap">{formatDateTime(i.updatedAt)}</span> },
     {
       key: "qr",
       header: "Tag",
@@ -75,7 +76,7 @@ export function InventoryModule({ node, page }: ModuleProps) {
     <>
       <PageHeader
         title={page.title}
-        subtitle="Stock levels from the site database. Select an item to see its ledger."
+        subtitle="Select an item to see its history or change its stock."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {permissions.has("inventory:manage") && (
@@ -103,7 +104,7 @@ export function InventoryModule({ node, page }: ModuleProps) {
       {items.loading && <LoadingState />}
       {items.error ? <ErrorState error={items.error} onRetry={items.reload} /> : null}
       {items.data && (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <>
           <DataTable
             caption="Inventory items"
             rows={items.data.items}
@@ -115,15 +116,17 @@ export function InventoryModule({ node, page }: ModuleProps) {
             emptyHint="Items appear here once stock is created for this site."
           />
           {selected && (
-            <ItemDetail
-              key={selected}
-              siteId={siteId}
-              itemId={selected}
-              onSaved={items.reload}
-              onGenerateQr={(item) => setQrItem(item)}
-            />
+            <Drawer title={items.data.items.find((i) => i.id === selected)?.name ?? "Item"} onClose={() => setSelected(null)}>
+              <ItemDetail
+                key={selected}
+                siteId={siteId}
+                itemId={selected}
+                onSaved={items.reload}
+                onGenerateQr={(item) => setQrItem(item)}
+              />
+            </Drawer>
           )}
-        </div>
+        </>
       )}
 
       {/* Barcode Scanner Modal */}
@@ -181,17 +184,15 @@ function ItemDetail({
     }
   };
   return (
-    <Panel title="Item detail">
+    <div>
       {detail.loading && <LoadingState />}
       {detail.error ? <ErrorState error={detail.error} onRetry={detail.reload} /> : null}
       {detail.data && (
         <>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-sm font-semibold">{detail.data.item.name}</p>
-              <p className="text-xs text-muted">
-                {detail.data.item.sku} · {detail.data.item.onHand} {detail.data.item.unit} on hand
-              </p>
+              <p className="text-2xl font-bold tabular-nums">{detail.data.item.onHand} {detail.data.item.unit}</p>
+              <p className="text-sm text-muted">On hand · {detail.data.item.sku}</p>
             </div>
             {onGenerateQr && (
               <Button
@@ -227,7 +228,7 @@ function ItemDetail({
               {canEdit && <Button variant="primary" disabled={!dirty} loading={saving} onClick={save}>Save fields</Button>}
             </div>
           )}
-          <h3 className="mb-1 mt-4 text-xs font-semibold text-muted">Stock ledger (latest 50)</h3>
+          <h3 className="mb-1 mt-4 text-xs font-semibold text-muted">Stock history (latest 50)</h3>
           <DataTable
             caption="Stock ledger"
             rows={detail.data.ledger}
@@ -242,6 +243,6 @@ function ItemDetail({
           />
         </>
       )}
-    </Panel>
+    </div>
   );
 }

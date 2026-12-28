@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { LayoutType } from "@opshub/contracts";
 import { DataTable, type Column } from "./DataTable";
 import { EmptyState } from "../feedback";
+import { Drawer } from "../ui/Drawer";
 
 interface Props<T> {
   layout: LayoutType;
@@ -99,12 +100,14 @@ export function RecordView<T>({ layout, caption, rows, rowKey, columns, groupBy,
 
   if (layout === "split-workspace" && detail) {
     return (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <>
         <DataTable caption={caption} rows={rows} rowKey={rowKey} columns={columns} onRowClick={setSelected} selectedKey={selected ? rowKey(selected) : null} {...empty} />
-        <aside aria-label="Details" className="devfest-card p-5 lg:sticky lg:top-4 lg:self-start">
-          {selected ? detail(selected) : <EmptyState title="Nothing selected" hint="Select a row to see its details here." />}
-        </aside>
-      </div>
+        {selected && (
+          <Drawer title="Details" onClose={() => setSelected(null)}>
+            {detail(selected)}
+          </Drawer>
+        )}
+      </>
     );
   }
 

@@ -37,6 +37,7 @@ export const requestRecordSchema = z.object({
   lines: z.array(requestLineSchema).default([]),
   status: workflowStatusSchema,
   requestedBy: uuid,
+  requestedByName: z.string().optional(),
   /** Configuration release version under which this request was created. */
   releaseVersion: z.number().int(),
   createdAt: isoTimestamp,
@@ -67,6 +68,9 @@ export const assignmentSchema = z.object({
   lines: z.array(requestLineSchema.omit({ extras: true })).default([]),
   assignedBy: uuid,
   createdAt: isoTimestamp,
+  /** Units used so far, and units sent back or awaiting inspection. */
+  consumed: z.number().int().min(0).optional(),
+  returned: z.number().int().min(0).optional(),
 });
 export type Assignment = z.infer<typeof assignmentSchema>;
 

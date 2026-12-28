@@ -1,145 +1,55 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Boxes,
-  CheckCircle2,
-  Clock,
-  Download,
-  FileSpreadsheet,
-  Layers,
-  Plus,
-  Radio,
-  ScanLine,
-  TrendingUp,
-  Wrench,
-  Zap,
-} from "lucide-react";
-import { Badge, Button, PageHeader, Panel } from "../../components/ui";
+import { ChevronRight, Download } from "lucide-react";
 import { ErrorState, LoadingState } from "../../components/feedback";
-import { BarcodeScannerModal } from "../../components/barcode/BarcodeScannerModal";
+import { Button, PageHeader, Panel, StatusBadge } from "../../components/ui";
+import { Lines } from "../../components/ui/Lines";
 import { useAsync } from "../../hooks/useAsync";
-import { opsApi, sitesApi } from "../../services";
+import { formatDateTime } from "../../lib/format";
+import { opsApi } from "../../services";
+import { useSession } from "../../stores/session";
+import { notify } from "../../stores/toast";
 import { useSiteRuntime } from "../context";
 import type { ModuleProps } from "../registry";
 import { SetupChecklist } from "./SetupChecklist";
-import { notify } from "../../stores/toast";
-
-function CircularGauge({
-  percentage,
-  label,
-  sublabel,
-  color = "#34A853",
-}: {
-  percentage: number;
-  label: string;
-  sublabel: string;
-  color?: string;
-}) {
-  const radius = 36;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
-  return (
-    <div className="devfest-card flex flex-col items-center p-4 text-center">
-      <div className="relative flex items-center justify-center">
-        <svg className="h-24 w-24 -rotate-90 transform" viewBox="0 0 100 100">
-          <circle
-            cx="50"
-            cy="50"
-            r={radius}
-            stroke="currentColor"
-            strokeWidth="8"
-            className="text-slate-100 dark:text-slate-800"
-            fill="transparent"
-          />
-          <circle
-            cx="50"
-            cy="50"
-            r={radius}
-            stroke={color}
-            strokeWidth="8"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-            className="transition-all duration-1000 ease-out"
-            fill="transparent"
-          />
-        </svg>
-        <div className="absolute flex flex-col items-center">
-          <span className="text-xl font-bold text-[#0F172A] dark:text-white">
-            {percentage}%
-          </span>
-        </div>
-      </div>
-      <p className="mt-2 text-xs font-bold text-[#0F172A] dark:text-white">
-        {label}
-      </p>
-      <p className="text-xs text-slate-500">{sublabel}</p>
-    </div>
-  );
-}
-
-function StatTile({
-  label,
-  value,
-  note,
-  tone = "default",
-}: {
-  label: string;
-  value: number;
-  note?: string;
-  tone?: "default" | "warning" | "danger" | "success";
-}) {
-  const borderTone = {
-    default: "border-t-4 border-t-[#4285F4]",
-    warning: "border-t-4 border-t-[#FBBC04]",
-    danger: "border-t-4 border-t-[#EA4335]",
-    success: "border-t-4 border-t-[#34A853]",
-  }[tone];
-
-  return (
-    <div className={`devfest-card p-4 transition-transform ${borderTone}`}>
-      <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-        {label}
-      </p>
-      <p className="mt-1 text-3xl font-bold tabular-nums text-[#0F172A] dark:text-white">
-        {value}
-      </p>
-      {note && <p className="mt-1 text-xs font-medium text-slate-500">{note}</p>}
-    </div>
-  );
-}
-
-const statusTone = { implemented: "success", partial: "warning", "contract-only": "neutral" } as const;
 
 export function DashboardModule({ page }: ModuleProps) {
-  const { siteId, config, permissions, version, basePath } = useSiteRuntime();
+  const { siteId, config, permissions, basePath } = useSiteRuntime();
+  const userId = useSession((s) => s.session?.user.id);
   const canStock = permissions.has("inventory:view");
   const canRequests = permissions.has("request:view");
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const items = useAsync(() => (canStock ? opsApi.items(siteId) : Promise.resolve(null)), [siteId, canStock]);
   const requests = useAsync(() => (canRequests ? opsApi.requests(siteId) : Promise.resolve(null)), [siteId, canRequests]);
-  const modules = useAsync(() => sitesApi.modules(), []);
 
-  const totalStockItems = items.data?.total ?? 0;
-  const belowReorder = items.data?.items.filter((i) => i.onHand <= i.reorderLevel).length ?? 0;
-  const outOfStock = items.data?.items.filter((i) => i.onHand === 0).length ?? 0;
-  const healthyStockPercent =
-    totalStockItems > 0 ? Math.round(((totalStockItems - belowReorder) / totalStockItems) * 100) : 100;
+  const stock = items.data?.items ?? [];
+  const low = stock.filter((i) => i.onHand <= i.reorderLevel);
+  const all = requests.data?.items ?? [];
+  const waiting = all.filter((r) => r.status === "submitted");
+  const ready = all.filter((r) => r.status === "approved");
 
-  const totalRequests = requests.data?.total ?? 0;
-  const pendingApprovals = requests.data?.items.filter((r) => r.status === "submitted").length ?? 0;
-  const approvedRequests = requests.data?.items.filter((r) => r.status === "approved").length ?? 0;
-  const issuedRequests = requests.data?.items.filter((r) => r.status === "assigned").length ?? 0;
-  const fulfilledRequests = requests.data?.items.filter((r) => r.status === "fulfilled").length ?? 0;
+  // Only screens this person can actually open are offered as destinations.
+  const pathOf = (...types: string[]) => {
+    const found = config.pages.find((p) => {
+      const type = config.modules.nodes.find((n) => n.id === p.nodeId)?.moduleType;
+      return type && types.includes(type) && (!p.requiredPermission || permissions.has(p.requiredPermission));
+    });
+    return found ? `${basePath}/${found.path}` : null;
+  };
+  const decidable = waiting.filter((r) => r.requestedBy !== userId && !r.signedOffBy?.includes(userId ?? ""));
+  const attention = [
+    { count: permissions.has("approval:decide") ? decidable.length : 0, one: "request is waiting for your decision", many: "requests are waiting for your decision", to: pathOf("approval") },
+    { count: permissions.has("assignment:create") ? ready.length : 0, one: "approved request is ready to issue", many: "approved requests are ready to issue", to: pathOf("material-assignment", "assignment-frontend") },
+    { count: low.length, one: "item is at or below its reorder level", many: "items are at or below their reorder level", to: pathOf("inventory") },
+  ].filter((a) => a.count > 0);
 
-  const handleExcelExport = async () => {
+  const numbers = [
+    ...(items.data ? [{ label: "Stock items", value: items.data.total }, { label: "Low stock", value: low.length }] : []),
+    ...(requests.data ? [{ label: "Waiting for approval", value: waiting.length }, { label: "Ready to issue", value: ready.length }] : []),
+  ];
+
+  const exportExcel = async () => {
     try {
-      const blob = await opsApi.downloadExcel(siteId);
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(await opsApi.downloadExcel(siteId));
       const a = document.createElement("a");
       a.href = url;
       a.download = `inventory-${config.slug || siteId}.xlsx`;
@@ -151,229 +61,89 @@ export function DashboardModule({ page }: ModuleProps) {
     }
   };
 
+  const requestsPath = pathOf("request");
+  const loaded = (!canStock || items.data) && (!canRequests || requests.data);
+
   return (
     <>
       <PageHeader
         title={page.title}
-        subtitle={`${config.name} · operations dispatch v${version ?? "draft"}`}
         actions={
-          <div className="flex items-center gap-2">
-            <Button variant="secondary" onClick={() => setIsScannerOpen(true)} className="gap-1.5 h-8 text-xs">
-              <ScanLine className="h-3.5 w-3.5 text-[#FBBC04]" /> Scanner
+          canStock && (
+            <Button variant="secondary" onClick={exportExcel}>
+              <Download className="h-4 w-4" aria-hidden /> Stock to Excel
             </Button>
-            <Button variant="secondary" onClick={handleExcelExport} className="gap-1.5 h-8 text-xs">
-              <Download className="h-3.5 w-3.5 text-[#34A853]" /> Excel
-            </Button>
-          </div>
+          )
         }
       />
 
       <SetupChecklist />
 
-      {/* Industrial Operational Ticker Tape */}
-      <div className="mb-6 overflow-hidden rounded-xl border border-line bg-white px-4 py-2 text-xs text-[#0F172A] dark:bg-[#0D1424] dark:text-white ">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="flex h-2 w-2 rounded-full bg-[#FBBC04] " />
-            <span className="font-bold text-[#D97706] dark:text-[#FBBC04]">OPERATIONAL TICKER:</span>
-          </div>
-          <div className="flex items-center gap-6 overflow-x-auto text-xs text-slate-600 dark:text-slate-300">
-            <span>
-              SITE: <strong className="text-[#0F172A] dark:text-white">{config.name}</strong>
-            </span>
-            <span>
-              PENDING DECISIONS: <strong className="text-[#D97706] dark:text-[#FBBC04]">{pendingApprovals}</strong>
-            </span>
-            <span>
-              STOCK REORDER ALERTS: <strong className="text-rose-600 dark:text-rose-400">{belowReorder}</strong>
-            </span>
-          </div>
-        </div>
-      </div>
-
       {(items.loading || requests.loading) && <LoadingState />}
       {items.error ? <ErrorState error={items.error} onRetry={items.reload} /> : null}
       {requests.error ? <ErrorState error={requests.error} onRetry={requests.reload} /> : null}
 
-      {/* KPI Stats Grid */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {items.data && (
-          <StatTile
-            label="Total Stock Items"
-            value={totalStockItems}
-            note="Live SKU count from ledger"
-            tone="default"
-          />
+      <div className="flex flex-col gap-4">
+        {loaded && (canStock || canRequests) && (
+          <Panel title="Needs your attention">
+            {attention.length === 0 ? (
+              <p className="text-sm text-muted">Nothing is waiting for you.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {attention.map((a) => {
+                  const body = (
+                    <>
+                      <span className="w-10 shrink-0 text-xl font-bold tabular-nums">{a.count}</span>
+                      <span className="min-w-0 flex-1 text-sm">{a.count === 1 ? a.one : a.many}</span>
+                      {a.to && <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />}
+                    </>
+                  );
+                  return (
+                    <li key={a.many}>
+                      {a.to ? (
+                        <Link to={a.to} className="flex items-center gap-3 py-2.5 hover:underline">{body}</Link>
+                      ) : (
+                        <div className="flex items-center gap-3 py-2.5">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
         )}
-        {items.data && (
-          <StatTile
-            label="Low / Out of Stock"
-            value={belowReorder}
-            note={outOfStock > 0 ? `${outOfStock} items depleted to 0` : "Needs reorder requisition"}
-            tone={belowReorder > 0 ? "warning" : "success"}
-          />
+
+        {numbers.length > 0 && (
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {numbers.map((n) => (
+              <div key={n.label} className="devfest-card p-4">
+                <dt className="text-sm text-muted">{n.label}</dt>
+                <dd className="mt-1 text-3xl font-bold tabular-nums">{n.value}</dd>
+              </div>
+            ))}
+          </dl>
         )}
+
         {requests.data && (
-          <StatTile
-            label="Awaiting Approval"
-            value={pendingApprovals}
-            note="In queue for supervisor decision"
-            tone={pendingApprovals > 0 ? "warning" : "success"}
-          />
-        )}
-        {requests.data && (
-          <StatTile
-            label="Requests Fulfilled"
-            value={fulfilledRequests}
-            note={`Out of ${totalRequests} total requisitions`}
-            tone="success"
-          />
+          <Panel title="Recent requests" actions={requestsPath && <Link to={requestsPath} className="text-sm font-semibold underline">See all</Link>}>
+            {all.length === 0 ? (
+              <p className="text-sm text-muted">No requests yet.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {all.slice(0, 6).map((r) => (
+                  <li key={r.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <Lines lines={r.lines} />
+                      <p className="text-xs text-muted">{r.requestedByName ?? "—"} · {formatDateTime(r.createdAt)}</p>
+                    </div>
+                    <StatusBadge status={r.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         )}
       </div>
-
-      {/* Executive Gauges & Pipeline Funnel */}
-      <div className="mb-6 grid gap-4 lg:grid-cols-2">
-        {/* Stock Health */}
-        {items.data && (
-          <CircularGauge
-            percentage={healthyStockPercent}
-            label="Inventory Health"
-            sublabel="Stock above minimum buffer"
-            color={healthyStockPercent > 80 ? "#34A853" : "#EA4335"}
-          />
-        )}
-
-        {/* Quick-Action Pad */}
-        <div className="devfest-card p-4 flex flex-col justify-between">
-          <div>
-            <h3 className="text-xs font-bold text-[#0F172A] dark:text-white flex items-center gap-1.5 border-b border-slate-100 pb-2 ">
-              <Zap className="h-4 w-4 text-[#FBBC04]" /> Dispatch Launchpad
-            </h3>
-            <p className="mt-1 text-xs text-slate-500">Quick shortcuts to station tasks</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 mt-3">
-            <Link
-              to={`${basePath}/requests`}
-              className="flex items-center gap-2 rounded-xl border border-line bg-slate-50 p-2 text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white"
-            >
-              <Plus className="h-4 w-4 text-[#2563EB]" /> +Request
-            </Link>
-            <button
-              type="button"
-              onClick={() => setIsScannerOpen(true)}
-              className="flex items-center gap-2 rounded-xl border border-line bg-slate-50 p-2 text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white text-left"
-            >
-              <ScanLine className="h-4 w-4 text-[#FBBC04]" /> Scan SKU
-            </button>
-            <Link
-              to={`${basePath}/inventory`}
-              className="flex items-center gap-2 rounded-xl border border-line bg-slate-50 p-2 text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white"
-            >
-              <Boxes className="h-4 w-4 text-[#34A853]" /> Stock Bin
-            </Link>
-            <Link
-              to={`${basePath}/approvals`}
-              className="flex items-center gap-2 rounded-xl border border-line bg-slate-50 p-2 text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white"
-            >
-              <Clock className="h-4 w-4 text-[#EA4335]" /> Queue ({pendingApprovals})
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Request Pipeline Funnel Visualizer */}
-      <div className="devfest-card mb-6 p-5">
-        <h3 className="text-sm font-bold text-[#0F172A] dark:text-white flex items-center justify-between border-b border-slate-100 pb-3 ">
-          <span className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-[#2563EB] dark:text-[#FBBC04]" />
-            Material Lifecycle Pipeline
-          </span>
-          <span className="text-xs text-slate-500 font-normal">Active Operations Flow</span>
-        </h3>
-
-        <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-line bg-blue-50/50 p-3.5 dark:bg-blue-950/20">
-            <span className="text-xs font-bold text-slate-500">Stage 1 · Submitted</span>
-            <p className="mt-1 text-2xl font-bold text-[#2563EB] dark:text-[#4285F4]">
-              {pendingApprovals}
-            </p>
-            <p className="text-xs text-slate-500">In triage</p>
-          </div>
-
-          <div className="rounded-xl border border-line bg-amber-50/50 p-3.5 dark:bg-amber-950/20">
-            <span className="text-xs font-bold text-slate-500">Stage 2 · Approved</span>
-            <p className="mt-1 text-2xl font-bold text-[#D97706] dark:text-[#FBBC04]">
-              {approvedRequests}
-            </p>
-            <p className="text-xs text-slate-500">Ready for store</p>
-          </div>
-
-          <div className="rounded-xl border border-line bg-indigo-50/50 p-3.5 dark:bg-indigo-950/20">
-            <span className="text-xs font-bold text-slate-500">Stage 3 · Issued</span>
-            <p className="mt-1 text-2xl font-bold text-[#4F46E5] dark:text-[#818CF8]">
-              {issuedRequests}
-            </p>
-            <p className="text-xs text-slate-500">Stock handed out</p>
-          </div>
-
-          <div className="rounded-xl border border-line bg-emerald-50/50 p-3.5 dark:bg-emerald-950/20">
-            <span className="text-xs font-bold text-slate-500">Stage 4 · Fulfilled</span>
-            <p className="mt-1 text-2xl font-bold text-[#16A34A] dark:text-[#34A853]">
-              {fulfilledRequests}
-            </p>
-            <p className="text-xs text-slate-500">Consumed / closed</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Enabled Modules Architecture Matrix */}
-      <Panel title="Configured Architecture Modules">
-        {modules.loading && <LoadingState />}
-        {modules.error ? <ErrorState error={modules.error} onRetry={modules.reload} /> : null}
-        {modules.data && (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {config.modules.nodes.map((n) => {
-              const def = modules.data!.find((m) => m.type === n.moduleType);
-              const pageLink = config.pages.find((p) => p.nodeId === n.id);
-
-              return (
-                <div
-                  key={n.id}
-                  className="rounded-xl border border-line bg-slate-50 p-3 dark:bg-[#1A243B] flex flex-col justify-between"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-sm font-bold text-[#0F172A] dark:text-white">
-                      {def?.displayName ?? n.moduleType}
-                    </span>
-                    {def && <Badge tone={statusTone[def.implementationStatus]}>{def.implementationStatus}</Badge>}
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
-                    <span className="text-slate-500">{n.moduleType}</span>
-                    {pageLink ? (
-                      <Link
-                        to={`${basePath}/${pageLink.path}`}
-                        className="font-bold text-[#2563EB] hover:underline dark:text-[#FBBC04] flex items-center gap-1"
-                      >
-                        Open ➔
-                      </Link>
-                    ) : (
-                      <span className="text-slate-400">Daemon</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Panel>
-
-      {/* Scanner modal */}
-      <BarcodeScannerModal
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-      />
     </>
   );
 }

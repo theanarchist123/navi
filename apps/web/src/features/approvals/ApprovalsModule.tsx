@@ -3,11 +3,12 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import type { RequestRecord } from "@opshub/contracts";
 import { ErrorState, LoadingState } from "../../components/feedback";
 import { DataTable, type BulkAction } from "../../components/tables/DataTable";
-import { Badge, Button, PageHeader, StatusBadge } from "../../components/ui";
+import { Badge, Button, PageHeader } from "../../components/ui";
+import { Lines } from "../../components/ui/Lines";
 import { useAsync } from "../../hooks/useAsync";
 import { useNow } from "../../hooks/useNow";
 import { toRequestError } from "../../lib/api";
-import { formatDateTime, shortId, totalQuantity } from "../../lib/format";
+import { formatDateTime, shortId } from "../../lib/format";
 import { useSiteRuntime } from "../../runtime/context";
 import type { ModuleProps } from "../../runtime/registry";
 import { opsApi } from "../../services";
@@ -96,7 +97,7 @@ export function ApprovalsModule({ page }: ModuleProps) {
     <>
       <PageHeader
         title={page.title}
-        subtitle="Requests waiting for a decision. Deadlines and second approvals are set in the site's approval settings."
+        subtitle="Requests waiting for a decision."
       />
       {hasRepairs && <RepairApprovals />}
       {requests.loading && !requests.data && <LoadingState />}
@@ -112,8 +113,8 @@ export function ApprovalsModule({ page }: ModuleProps) {
           bulkActions={bulkActions}
           columns={[
             { key: "id", header: "Request", render: (r) => <span className="font-medium">#{shortId(r.id)}</span> },
-            { key: "qty", header: "Qty", align: "right", render: (r) => totalQuantity(r) },
-            { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+            { key: "items", header: "Items", render: (r) => <Lines lines={r.lines} /> },
+            { key: "by", header: "Asked by", render: (r) => r.requestedByName ?? "—" },
             {
               key: "approvals",
               header: "Approvals",

@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { RepairRecord } from "@opshub/contracts";
 import { ErrorState, LoadingState } from "../../components/feedback";
-import { Button, Panel, SelectField, StatusBadge, TextField } from "../../components/ui";
+import { Button, SelectField, StatusBadge, TextField } from "../../components/ui";
 import { useAsync } from "../../hooks/useAsync";
 import { toRequestError } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
@@ -10,7 +10,7 @@ import { opsApi } from "../../services";
 import { notify } from "../../stores/toast";
 
 /** One job from start to finish: customer, approval, parts used, next step. */
-export function RepairJobPanel({ repair, onMove, onChanged, onClose }: { repair: RepairRecord; onMove: React.ReactNode; onChanged: () => void; onClose: () => void }) {
+export function RepairJobPanel({ repair, onMove, onChanged }: { repair: RepairRecord; onMove: React.ReactNode; onChanged: () => void }) {
   const { siteId, permissions } = useSiteRuntime();
   const job = useAsync(() => opsApi.repairJob(siteId, repair.id), [siteId, repair.id, repair.status]);
   const [itemId, setItemId] = useState("");
@@ -44,11 +44,10 @@ export function RepairJobPanel({ repair, onMove, onChanged, onClose }: { repair:
   const waiting = current.needsApproval && !current.approvedAt && (current.status === "received" || current.status === "diagnosing");
 
   return (
-    <Panel title={`Job ${repair.boardSerial}`}>
+    <div>
       <div className="flex flex-col gap-3 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
           <StatusBadge status={current.status} />
-          <Button variant="secondary" onClick={onClose}>Close panel</Button>
         </div>
         <p>
           {current.customerName ? `${current.customerName}${current.customerContact ? ` (${current.customerContact})` : ""}` : "No customer recorded"}
@@ -97,6 +96,6 @@ export function RepairJobPanel({ repair, onMove, onChanged, onClose }: { repair:
         )}
         {onMove}
       </div>
-    </Panel>
+    </div>
   );
 }

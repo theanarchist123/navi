@@ -101,6 +101,14 @@ const toRequest = (r: typeof s.requests.$inferSelect, lines: LineRow[], cfg: Sit
   ageSeconds: Math.max(0, Math.floor((Date.now() - r.statusChangedAt.getTime()) / 1000)),
 });
 
+/** Adds the requester's display name, so screens can say who asked. */
+async function withRequesters(tx: Tx, items: RequestRecord[]): Promise<RequestRecord[]> {
+  if (items.length === 0) return items;
+  const rows = await tx.select({ id: s.users.id, name: s.users.displayName }).from(s.users).where(inArray(s.users.id, [...new Set(items.map((i) => i.requestedBy))]));
+  const names = new Map(rows.map((r) => [r.id, r.name]));
+  return items.map((i) => ({ ...i, requestedByName: names.get(i.requestedBy) }));
+}
+
 /** The active configuration for the tenant in `tx`, or null when the site has no release. */
 export async function activeConfig(tx: Tx, siteId: string): Promise<SiteConfiguration | null> {
   const active = await getActiveRelease(tx, siteId);
@@ -199,7 +207,8 @@ export async function listRequests(db: Database, a: Actor, page: number, pageSiz
     const lines = await linesFor(tx, a.siteId, rows.map((r) => r.id));
     const cfg = await activeConfig(tx, a.siteId);
     const signed = await signOffs(tx, a.siteId, rows.map((r) => r.id));
-    return { items: rows.map((r) => toRequest(r, lines.get(r.id) ?? [], cfg, signed.get(r.id))), page, pageSize, total };
+    const items = await withRequesters(tx, rows.map((r) => toRequest(r, lines.get(r.id) ?? [], cfg, signed.get(r.id))));
+    return { items, page, pageSize, total };
   });
 }
 
@@ -216,7 +225,15 @@ export async function listAssignments(db: Database, a: Actor): Promise<Assignmen
   return db.withTenant(scope(a), async (tx) => {
     const rows = await tx.select().from(s.assignments).where(eq(s.assignments.siteId, a.siteId)).orderBy(desc(s.assignments.createdAt));
     const lines = await linesFor(tx, a.siteId, rows.map((r) => r.requestId));
-    return rows.map((r) => toAssignment(r, lines.get(r.requestId) ?? []));
+    const ids = rows.map((r) => r.id);
+    const used = ids.length
+      ? await tx.select({ id: s.consumptionRecords.assignmentId, n: sql<number>`coalesce(sum(${s.consumptionRecords.quantity}), 0)::int` }).from(s.consumptionRecords).where(and(eq(s.consumptionRecords.siteId, a.siteId), inArray(s.consumptionRecords.assignmentId, ids))).groupBy(s.consumptionRecords.assignmentId)
+      : [];
+    const back = ids.length
+      ? await tx.select({ id: s.returnRecords.assignmentId, n: sql<number>`coalesce(sum(${s.returnRecords.quantity}), 0)::int` }).from(s.returnRecords).where(and(eq(s.returnRecords.siteId, a.siteId), inArray(s.returnRecords.assignmentId, ids), ne(s.returnRecords.status, "rejected"))).groupBy(s.returnRecords.assignmentId)
+      : [];
+    const sum = (list: { id: string | null; n: number }[], id: string) => list.find((x) => x.id === id)?.n ?? 0;
+    return rows.map((r) => ({ ...toAssignment(r, lines.get(r.requestId) ?? []), consumed: sum(used, r.id), returned: sum(back, r.id) }));
   });
 }
 

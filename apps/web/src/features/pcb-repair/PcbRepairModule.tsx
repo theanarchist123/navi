@@ -14,6 +14,7 @@ import {
 import { ErrorState, LoadingState } from "../../components/feedback";
 import { RecordView } from "../../components/tables/RecordView";
 import { Button, PageHeader, Panel, StatusBadge, TextField } from "../../components/ui";
+import { Drawer } from "../../components/ui/Drawer";
 import { useAsync } from "../../hooks/useAsync";
 import { formatDateTime, shortId } from "../../lib/format";
 import { toRequestError } from "../../lib/api";
@@ -79,23 +80,14 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
       )}
 
       {openJob && (
-        <div className="mb-4">
+        <Drawer title={`Job ${openJob.boardSerial}`} onClose={() => setOpenId(null)}>
           <RepairJobPanel
             key={openJob.id}
             repair={openJob}
             onChanged={repairs.reload}
-            onClose={() => setOpenId(null)}
-            onMove={
-              canUpdate && (
-                <div className="flex flex-wrap gap-2">
-                  {(repairTransitions[openJob.status] || []).map((next) => (
-                    <Button key={next} variant="secondary" onClick={() => handleTransition(openJob, next)}>Mark {next}</Button>
-                  ))}
-                </div>
-              )
-            }
+            onMove={canUpdate && <Steps repair={openJob} onPick={handleTransition} />}
           />
-        </div>
+        </Drawer>
       )}
 
       {repairs.loading && !repairs.data && <LoadingState />}
@@ -112,7 +104,6 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
           emptyTitle="No repair jobs recorded"
           emptyHint={canUpdate ? "Log a PCB to initiate diagnostic triage." : undefined}
           card={(r) => {
-            const nextSteps = repairTransitions[r.status] || [];
             return (
               <div className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
@@ -121,59 +112,26 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
                 </div>
                 <p className="text-xs text-muted">Job #{shortId(r.id)} · {formatDateTime(r.createdAt)}</p>
                 {r.customerName && <p className="text-xs">{r.customerName}</p>}
-                <button type="button" className="self-start text-xs font-bold underline" onClick={() => setOpenId(r.id)}>Open job</button>
-
-                {canUpdate && nextSteps.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1 border-t border-border pt-2">
-                    {nextSteps.map((next: RepairStatus) => (
-                      <button
-                        key={next}
-                        type="button"
-                        onClick={() => handleTransition(r, next)}
-                        className="rounded bg-[#171919] border border-[#303432] px-2 py-1 text-xs font-medium text-primary hover:bg-[#202422] hover:border-[#FFE500] transition"
-                      >
-                        Move to {next} →
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <button type="button" className="self-start text-sm font-semibold underline" onClick={() => setOpenId(r.id)}>Open job</button>
+                {canUpdate && <Steps repair={r} onPick={handleTransition} />}
               </div>
             );
           }}
           columns={[
             { key: "serial", header: "Board Serial", render: (r) => <span className="font-medium">{r.boardSerial}</span> },
-            { key: "id", header: "Job ID", render: (r) => `#${shortId(r.id)}` },
             { key: "customer", header: "Customer", render: (r) => r.customerName || "—" },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
-            { key: "open", header: "Job", render: (r) => <button type="button" className="text-xs font-bold underline" onClick={() => setOpenId(r.id)}>Open</button> },
-            { key: "extras", header: "Details", render: (r) => Object.entries(r.extras ?? {}).map(([k, v]) => `${k}: ${String(v)}`).join(", ") || "—" },
             { key: "created", header: "Logged", render: (r) => formatDateTime(r.createdAt) },
-            ...(canUpdate
-              ? [
-                  {
-                    key: "actions",
-                    header: "Actions",
-                    render: (r: RepairRecord) => {
-                      const next = repairTransitions[r.status] || [];
-                      if (next.length === 0) return <span className="text-xs text-muted">Final status</span>;
-                      return (
-                        <div className="flex items-center gap-1">
-                          {next.map((n: RepairStatus) => (
-                            <button
-                              key={n}
-                              type="button"
-                              onClick={() => handleTransition(r, n)}
-                              className="rounded border border-border bg-surface px-2 py-0.5 text-xs font-medium hover:bg-[#202422]"
-                            >
-                              {n}
-                            </button>
-                          ))}
-                        </div>
-                      );
-                    },
-                  },
-                ]
-              : []),
+            {
+              key: "actions",
+              header: "Next step",
+              render: (r) => (
+                <div className="flex flex-wrap items-center gap-2">
+                  {canUpdate && <Steps repair={r} onPick={handleTransition} />}
+                  <Button variant="ghost" onClick={() => setOpenId(r.id)}>Open job</Button>
+                </div>
+              ),
+            },
           ]}
           detail={(r) => (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
@@ -193,6 +151,20 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
   );
 }
 
+
+function Steps({ repair, onPick }: { repair: RepairRecord; onPick: (r: RepairRecord, to: RepairStatus) => void }) {
+  const next = repairTransitions[repair.status] || [];
+  if (next.length === 0) return <span className="text-xs text-muted">Finished</span>;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {next.map((n) => (
+        <Button key={n} variant={n === "scrapped" || (repair.status === "testing" && n === "repairing") ? "secondary" : "primary"} onClick={() => onPick(repair, n)}>
+          Mark {n}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 function RepairForm({ siteId, onDone }: { siteId: string; onDone: () => void }) {
   const fields = visibleFields(useSiteRuntime().config, "repair");

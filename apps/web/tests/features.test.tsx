@@ -79,7 +79,7 @@ describe("PcbRepairModule", () => {
 
     expect(await screen.findByText("PCB-9000-X")).toBeInTheDocument();
 
-    const moveBtn = screen.getByRole("button", { name: "diagnosing" });
+    const moveBtn = screen.getByRole("button", { name: "Mark diagnosing" });
     expect(moveBtn).toBeInTheDocument();
 
     fireEvent.click(moveBtn);
