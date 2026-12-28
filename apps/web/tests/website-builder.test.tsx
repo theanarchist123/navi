@@ -246,6 +246,7 @@ describe("OpsHub sidebar", () => {
     }
     expect(screen.getByRole("navigation", { name: "Platform administration" })).toBeInTheDocument();
     expect(screen.queryByText("Platform Admin")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Account menu/ }));
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 });

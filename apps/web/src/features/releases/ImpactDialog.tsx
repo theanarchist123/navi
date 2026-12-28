@@ -58,7 +58,7 @@ export function ImpactDialog({
       )}
       {data?.valid && (
         <>
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted dark:text-slate-400">What will change</h3>
+          <h3 className="mb-1 text-xs font-semibold text-muted dark:text-slate-400">What will change</h3>
           <ul className="list-disc space-y-1 pl-5 text-sm text-[#0F172A] dark:text-slate-200" aria-label="Changes in plain English">
             {data.sentences.map((s) => <li key={s}>{s}</li>)}
           </ul>

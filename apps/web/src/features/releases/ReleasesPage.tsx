@@ -126,13 +126,13 @@ export function ReleasesPage() {
         <Panel
           title="Cryptographic Audit Trail"
           actions={
-            <div className="flex items-center gap-1 rounded-full border-2 border-[#1E293B] bg-slate-100 p-0.5 dark:border-[#334155] dark:bg-slate-800">
+            <div className="flex items-center gap-1 rounded-full border border-line bg-slate-100 p-0.5 dark:bg-slate-800">
               <button
                 type="button"
                 onClick={() => setAuditView("timeline")}
-                className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase transition ${
+                className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold transition ${
                   auditView === "timeline"
-                    ? "bg-[#FBBC04] text-[#0F172A] shadow-[1px_1px_0px_#1E293B]"
+                    ? "bg-[#FBBC04] text-[#0F172A] "
                     : "text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
@@ -141,9 +141,9 @@ export function ReleasesPage() {
               <button
                 type="button"
                 onClick={() => setAuditView("table")}
-                className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase transition ${
+                className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold transition ${
                   auditView === "table"
-                    ? "bg-[#FBBC04] text-[#0F172A] shadow-[1px_1px_0px_#1E293B]"
+                    ? "bg-[#FBBC04] text-[#0F172A] "
                     : "text-slate-600 hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
@@ -157,7 +157,7 @@ export function ReleasesPage() {
           {audit.data && auditView === "timeline" && (
             <div className="py-2">
               {audit.data.length === 0 ? (
-                <p className="text-center font-mono text-xs text-slate-500 py-6">No audit records logged yet</p>
+                <p className="text-center text-xs text-slate-500 py-6">No audit records logged yet</p>
               ) : (
                 <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
                   {[...audit.data].reverse().map((e, idx) => {
@@ -174,27 +174,27 @@ export function ReleasesPage() {
                       <div key={e.id || idx} className="relative group">
                         {/* Timeline Node Dot */}
                         <div
-                          className={`absolute -left-[19px] top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-[#1E293B] shadow-[1px_1px_0px_#1E293B] ${
+                          className={`absolute -left-[19px] top-1 flex h-4 w-4 items-center justify-center rounded-full border border-line ${
                             isRelease ? "bg-[#34A853]" : isRollback ? "bg-[#EA4335]" : "bg-[#4285F4]"
                           }`}
                         />
 
-                        <div className="rounded-xl border-2 border-[#1E293B] bg-slate-50 p-3 shadow-[2px_2px_0px_#1E293B] dark:border-[#334155] dark:bg-[#1A243B] transition hover:-translate-y-0.5">
+                        <div className="rounded-xl border border-line bg-slate-50 p-3 dark:bg-[#1A243B] transition ">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider ${badgeColor}`}>
+                            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${badgeColor}`}>
                               {e.action}
                             </span>
-                            <span className="flex items-center gap-1 font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                            <span className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                               <Clock className="h-3 w-3" /> {formatDateTime(e.createdAt)}
                             </span>
                           </div>
 
-                          <div className="mt-2 flex items-center justify-between font-mono text-xs text-slate-700 dark:text-slate-300">
+                          <div className="mt-2 flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
                             <span>
                               Entity: <strong className="text-[#0F172A] dark:text-white">{e.entityType}</strong> {e.entityId && `(#${shortId(e.entityId)})`}
                             </span>
                             {e.actorId && (
-                              <span className="flex items-center gap-1 text-[11px] text-slate-500">
+                              <span className="flex items-center gap-1 text-xs text-slate-500">
                                 <User className="h-3 w-3" /> Actor #{shortId(e.actorId)}
                               </span>
                             )}

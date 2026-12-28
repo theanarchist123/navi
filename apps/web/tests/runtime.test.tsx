@@ -128,16 +128,20 @@ describe("SiteShell", () => {
     expect(screen.getByText("Configuration builder")).toBeInTheDocument();
   });
 
-  it("chooses the shell from configuration: sidebar vs topbar vs workbench", () => {
-    const sidebar = shellOf(configs.central, ["dashboard:view"]);
-    expect(sidebar.container.querySelector("aside")).not.toBeNull();
-    sidebar.unmount();
-    const top = shellOf(configs.service, ["dashboard:view"]);
-    expect(top.container.querySelector("aside")).toBeNull();
-    expect(top.container.querySelector("header")).not.toBeNull();
-    top.unmount();
-    const bench = shellOf(configs.distribution, ["dashboard:view"]);
-    expect(bench.container.querySelector("header.bg-slate-900")).not.toBeNull();
+  it("uses the same sidebar layout for every site", () => {
+    for (const cfg of [configs.central, configs.service, configs.distribution]) {
+      const { container, unmount } = shellOf(cfg, ["dashboard:view"]);
+      expect(container.querySelector("aside")).not.toBeNull();
+      expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("lists the shared assignment screen once", () => {
+    shellOf(configs.distribution, allPermissions(configs.distribution));
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(nav).toHaveTextContent("Material Assignment");
+    expect(nav).not.toHaveTextContent("Assignment Workbench");
   });
 
   it("applies the site's theme tokens", () => {

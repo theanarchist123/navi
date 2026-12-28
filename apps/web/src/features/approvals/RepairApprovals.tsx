@@ -36,7 +36,7 @@ export function RepairApprovals() {
           {waiting.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
               <span>
-                <span className="font-mono font-bold">{r.boardSerial}</span>
+                <span className="font-bold">{r.boardSerial}</span>
                 {r.customerName ? ` · ${r.customerName}` : ""}
                 {r.fault ? ` · ${r.fault}` : ""}
               </span>

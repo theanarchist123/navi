@@ -24,16 +24,16 @@ export function Modal({ title, onClose, children, footer }: { title: string; onC
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="devfest-card flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden outline-none bg-white dark:bg-[#131B2E] dark:border-[#334155]"
+        className="devfest-card flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden outline-none bg-white dark:bg-[#131B2E] "
       >
-        <div className="flex items-center justify-between border-b-2 border-[#1E293B] bg-slate-100 px-5 py-3.5 dark:border-[#334155] dark:bg-[#1E293B]">
+        <div className="flex items-center justify-between border-b border-line bg-slate-100 px-5 py-3.5 dark:bg-[#1E293B]">
           <div className="flex items-center gap-2.5">
-            <span className="h-3 w-3 rounded-full bg-[#FBBC04] border border-[#1E293B]" aria-hidden="true" />
-            <h2 className="font-['Outfit',sans-serif] text-base font-black uppercase tracking-wider text-[#0F172A] dark:text-white">{title}</h2>
+            <span className="h-3 w-3 rounded-full bg-[#FBBC04] border border-line" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[#0F172A] dark:text-white">{title}</h2>
           </div>
         </div>
         <div className="overflow-auto p-5 text-xs text-[#0F172A] dark:text-slate-200">{children}</div>
-        {footer && <div className="flex justify-end gap-2.5 border-t-2 border-[#1E293B] bg-slate-50 px-5 py-3.5 dark:border-[#334155] dark:bg-[#1E293B]">{footer}</div>}
+        {footer && <div className="flex justify-end gap-2.5 border-t border-line bg-slate-50 px-5 py-3.5 dark:bg-[#1E293B]">{footer}</div>}
       </div>
     </div>
   );

@@ -67,9 +67,9 @@ export function BarcodeScannerModal({ isOpen, onClose, onScan }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div role="dialog" aria-label="Scan a code" className="w-full max-w-md rounded-2xl border-3 border-[#1E293B] bg-white p-5 text-[#0F172A] dark:bg-[#131B2E] dark:text-white">
+      <div role="dialog" aria-label="Scan a code" className="w-full max-w-md rounded-2xl border border-line bg-white p-5 text-[#0F172A] dark:bg-[#131B2E] dark:text-white">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-black">Scan a barcode or QR code</h2>
+          <h2 className="text-base font-bold">Scan a barcode or QR code</h2>
           <button type="button" onClick={onClose} aria-label="Close scanner" className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
             <X className="h-5 w-5" />
           </button>

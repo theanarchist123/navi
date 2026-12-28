@@ -48,12 +48,12 @@ export function DeploySuccessDialog({ name, path, onClose, onDeployAnother }: { 
             <Check className="h-8 w-8" strokeWidth={3} aria-hidden />
           </span>
         </div>
-        <h2 className="mt-5 font-['Barlow_Condensed',sans-serif] uppercase tracking-wider text-2xl font-bold">Website created!</h2>
+        <h2 className="mt-5 font-['Barlow_Condensed',sans-serif] text-2xl font-bold">Website created!</h2>
         <p className="mt-1 text-sm text-[#A5A8A6]">
           <strong className="font-semibold text-[#F5F5F0]">{name}</strong> is live and accessible at:
         </p>
         <div className="mt-4 flex items-center gap-1 rounded-[3px] border border-[#303432] bg-[#111313] p-1.5 pl-3">
-          <code className="min-w-0 flex-1 truncate text-left font-mono text-sm text-[#F5F5F0]" data-testid="website-url">{url}</code>
+          <code className="min-w-0 flex-1 truncate text-left text-sm text-[#F5F5F0]" data-testid="website-url">{url}</code>
           <button
             type="button"
             onClick={async () => {

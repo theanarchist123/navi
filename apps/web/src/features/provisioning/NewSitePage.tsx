@@ -128,7 +128,7 @@ const iconTone = { info: "text-muted", success: "text-success", error: "text-dan
 function LogLine({ e }: { e: ProvisioningEvent }) {
   const Icon = icon[e.level];
   return (
-    <li className="flex items-start gap-2 py-1.5 text-sm font-mono text-xs">
+    <li className="flex items-start gap-2 py-1.5 text-sm text-xs">
       <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${iconTone[e.level]}`} aria-hidden />
       <span className="sr-only">{e.level}: </span>
       <span className={e.level === "error" ? "text-danger" : "text-secondary"}>{e.message}</span>
@@ -167,17 +167,17 @@ function ProgressView({ job, onRestart }: { job: { jobId: string; request: Provi
       title={`CREATING “${job.request.name.toUpperCase()}”`}
       actions={<Badge tone={view.status === "succeeded" ? "success" : view.status === "failed" ? "danger" : "yellow"}>{view.status === "running" ? "RUNNING" : view.status === "succeeded" ? "DONE" : "FAILED"}</Badge>}
     >
-      <ol aria-label="Provisioning log" aria-live="polite" className="divide-y divide-border rounded border border-border bg-[#111313] p-3 font-mono">
+      <ol aria-label="Provisioning log" aria-live="polite" className="divide-y divide-border rounded border border-border bg-[#111313] p-3 ">
         {view.events.map((e) => <LogLine key={e.seq} e={e} />)}
       </ol>
       {view.status === "running" && view.events.length === 0 && <LoadingState label="Starting…" />}
-      {view.transport === "polling" && view.status === "running" && <p className="mt-2 text-xs text-muted font-mono">Live stream unavailable; updating every second.</p>}
+      {view.transport === "polling" && view.status === "running" && <p className="mt-2 text-xs text-muted ">Live stream unavailable; updating every second.</p>}
       {view.status === "succeeded" && (
         <div className="mt-4 flex items-center justify-between rounded-ui border border-border bg-surface p-3">
           <p className="text-sm font-medium text-primary">“{job.request.name}” is ready.</p>
           <div className="flex gap-2">
-            <Link to="/" className="inline-flex h-9 items-center rounded-[2px] border border-border bg-[#111313] px-3 font-mono text-xs font-semibold uppercase tracking-wider text-primary hover:bg-[#1f2321]">Back to hub</Link>
-            <Link to={`/s/${job.request.slug}`} className="inline-flex h-9 items-center rounded-[2px] bg-[#FFE500] px-3 font-mono text-xs font-semibold uppercase tracking-wider text-black shadow-sm hover:bg-[#E8D000]">Open site</Link>
+            <Link to="/" className="inline-flex h-9 items-center rounded-[2px] border border-border bg-[#111313] px-3 text-xs font-semibold text-primary hover:bg-[#1f2321]">Back to hub</Link>
+            <Link to={`/s/${job.request.slug}`} className="inline-flex h-9 items-center rounded-[2px] bg-[#FFE500] px-3 text-xs font-semibold text-black shadow-sm hover:bg-[#E8D000]">Open site</Link>
           </div>
         </div>
       )}

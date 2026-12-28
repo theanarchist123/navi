@@ -253,7 +253,7 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border-3 border-[#1E293B] bg-white shadow-[10px_10px_0px_#1E293B] overflow-hidden dark:border-[#334155] dark:bg-[#131B2E] dark:shadow-[10px_10px_0px_#05070B] animate-in zoom-in-95 duration-150"
+        className="w-full max-w-2xl rounded-2xl border border-line bg-white overflow-hidden dark:bg-[#131B2E] animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Google Tri-color Accent Bar */}
@@ -265,7 +265,7 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
         </div>
 
         {/* Input Header */}
-        <div className="relative flex items-center border-b-2 border-slate-200 px-4 py-3 dark:border-slate-800">
+        <div className="relative flex items-center border-b border-slate-200 px-4 py-3 ">
           <Search className="h-5 w-5 text-slate-400 mr-3 shrink-0" />
           <input
             ref={inputRef}
@@ -276,7 +276,7 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
               setSelectedIndex(0);
             }}
             placeholder="Type a command, site, page, or action…"
-            className="w-full bg-transparent font-mono text-sm font-bold text-[#0F172A] placeholder:text-slate-400 focus:outline-none dark:text-white"
+            className="w-full bg-transparent text-sm font-bold text-[#0F172A] placeholder:text-slate-400 focus:outline-none dark:text-white"
           />
           {query ? (
             <button
@@ -287,7 +287,7 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
               <X className="h-4 w-4" />
             </button>
           ) : (
-            <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               ESC to exit
             </kbd>
           )}
@@ -298,10 +298,10 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
           {filtered.length === 0 ? (
             <li className="py-12 text-center">
               <Command className="mx-auto h-8 w-8 text-slate-400 mb-2" />
-              <p className="font-['Outfit',sans-serif] text-sm font-bold text-[#0F172A] dark:text-white">
+              <p className="text-sm font-bold text-[#0F172A] dark:text-white">
                 No matching commands
               </p>
-              <p className="font-mono text-xs text-slate-400">Try searching for "inventory", "scan", or "theme"</p>
+              <p className="text-xs text-slate-400">Try searching for "inventory", "scan", or "theme"</p>
             </li>
           ) : (
             filtered.map((item, idx) => {
@@ -315,13 +315,13 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 cursor-pointer transition-colors ${
                     isSelected
-                      ? "bg-[#FBBC04]/20 border-2 border-[#1E293B] shadow-[2px_2px_0px_#1E293B] dark:border-[#FBBC04] dark:bg-[#FBBC04]/10"
-                      : "border-2 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                      ? "bg-[#FBBC04]/20 border border-line dark:border-[#FBBC04] dark:bg-[#FBBC04]/10"
+                      : "border border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/40"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#1E293B] shrink-0 ${
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg border border-line shrink-0 ${
                         isSelected
                           ? "bg-[#FBBC04] text-[#0F172A]"
                           : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
@@ -330,11 +330,11 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
                       <Icon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-['Outfit',sans-serif] text-sm font-bold text-[#0F172A] truncate dark:text-white">
+                      <p className="text-sm font-bold text-[#0F172A] truncate dark:text-white">
                         {item.title}
                       </p>
                       {item.subtitle && (
-                        <p className="font-mono text-[11px] text-slate-500 truncate dark:text-slate-400">
+                        <p className="text-xs text-slate-500 truncate dark:text-slate-400">
                           {item.subtitle}
                         </p>
                       )}
@@ -342,11 +342,11 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 ml-3">
-                    <span className="rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                    <span className="rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                       {item.category}
                     </span>
                     {item.shortcut ? (
-                      <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {item.shortcut}
                       </kbd>
                     ) : (
@@ -360,7 +360,7 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
         </ul>
 
         {/* Footer shortcuts info */}
-        <div className="flex items-center justify-between border-t-2 border-slate-200 bg-slate-50 px-4 py-2 font-mono text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-500 dark:bg-slate-900/60 dark:text-slate-400">
           <div className="flex items-center gap-3">
             <span>
               <kbd className="font-bold">↑↓</kbd> navigate

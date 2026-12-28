@@ -52,9 +52,9 @@ export function QrCodeGeneratorModal({ isOpen, onClose, sku, name }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div role="dialog" aria-label="Item label" className="w-full max-w-sm rounded-2xl border-3 border-[#1E293B] bg-white p-5 text-[#0F172A]">
+      <div role="dialog" aria-label="Item label" className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 text-[#0F172A]">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-black">Item label</h2>
+          <h2 className="text-base font-bold">Item label</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 hover:bg-slate-100">
             <X className="h-5 w-5" />
           </button>
@@ -62,7 +62,7 @@ export function QrCodeGeneratorModal({ isOpen, onClose, sku, name }: Props) {
         <div className="my-4 flex flex-col items-center gap-1 text-center">
           <p className="text-sm font-bold">{name}</p>
           {image ? <img src={image} alt={`QR code for ${sku}`} className="h-48 w-48" /> : <div className="h-48 w-48" />}
-          <p className="font-mono text-sm font-bold">{sku}</p>
+          <p className="text-sm font-bold">{sku}</p>
         </div>
         <div className="flex justify-between gap-2">
           <Button variant="secondary" onClick={copy} className="gap-1.5">

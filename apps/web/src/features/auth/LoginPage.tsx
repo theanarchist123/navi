@@ -92,7 +92,7 @@ export function LoginPage() {
 
 
       <div className="pointer-events-none absolute bottom-12 left-10 z-0 hidden lg:block -rotate-6">
-        <div className="flex items-center gap-2 rounded-2xl border-2 border-[#1E293B] bg-[#34A853] p-3 text-xs font-black text-white shadow-[4px_4px_0px_#1E293B]">
+        <div className="flex items-center gap-2 rounded-2xl border border-line bg-[#34A853] p-3 text-xs font-bold text-white ">
           <span>⚡ MULTI-SITE</span>
         </div>
       </div>
@@ -101,25 +101,25 @@ export function LoginPage() {
       <div className="relative z-10 hidden lg:flex lg:col-span-6 flex-col justify-between p-10 xl:p-14 overflow-hidden">
         {/* Top Header Section */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3.5 bg-white border-2 border-[#1E293B] px-4 py-2.5 rounded-2xl shadow-[4px_4px_0px_#1E293B]">
+          <div className="flex items-center gap-3.5 bg-white border border-line px-4 py-2.5 rounded-2xl ">
             <img
               src="/navi-logo.png"
               alt="NAVI"
               className="h-10 w-auto object-contain rounded-lg"
             />
             <div className="flex flex-col">
-              <span className="font-['Outfit',sans-serif] text-xl font-black tracking-tight text-[#0F172A]">
+              <span className="text-xl font-bold tracking-tight text-[#0F172A]">
                 NAVI <span className="text-[#3B82F6]">Operations</span>
               </span>
-              <span className="font-['Outfit',sans-serif] text-[11px] font-bold tracking-wider text-[#64748B] uppercase">
+              <span className="text-xs font-bold text-[#64748B] ">
                 COMMAND CENTER
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-full border-2 border-[#1E293B] bg-white px-3.5 py-1.5 text-xs font-bold text-[#0F172A] shadow-[3px_3px_0px_#1E293B]">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#34A853] border border-[#1E293B]" />
+          <div className="flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-bold text-[#0F172A] ">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#34A853] border border-line" />
             <span className="text-[#64748B]">SYSTEM:</span>
-            <span className="text-[#34A853] font-black">ONLINE</span>
+            <span className="text-[#34A853] font-bold">ONLINE</span>
           </div>
         </div>
 
@@ -129,23 +129,23 @@ export function LoginPage() {
             {/* Spiral Notebook Ring Accents along top */}
             <div className="absolute -top-3.5 left-8 right-8 flex justify-between pointer-events-none">
               {[...Array(9)].map((_, i) => (
-                <div key={i} className="h-7 w-3.5 rounded-full border-2 border-[#1E293B] bg-[#E2E8F0] shadow-sm" />
+                <div key={i} className="h-7 w-3.5 rounded-full border border-line bg-[#E2E8F0] shadow-sm" />
               ))}
             </div>
 
-            <div className="mt-2 mb-3 inline-flex items-center gap-2 rounded-full border-2 border-[#1E293B] bg-[#FBBC04] px-3.5 py-1 font-['Outfit',sans-serif] text-xs font-black uppercase text-[#0F172A] shadow-[2px_2px_0px_#1E293B]">
+            <div className="mt-2 mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-[#FBBC04] px-3.5 py-1 text-xs font-bold text-[#0F172A] ">
               <span>✨ OPERATIONS SUITE</span>
             </div>
 
-            <h1 className="font-['Outfit',sans-serif] text-5xl xl:text-6xl font-black leading-[1.02] tracking-tight text-[#0F172A]">
+            <h1 className="text-5xl xl:text-6xl font-bold leading-[1.02] tracking-tight text-[#0F172A]">
               ALL OPERATIONS.<br />
               <span className="text-[#3B82F6] underline decoration-[#FBBC04] decoration-4 underline-offset-4">ONE HUB.</span>
             </h1>
 
-            <div className="mt-4 flex flex-wrap gap-2 text-xs font-extrabold text-[#0F172A]">
-              <span className="rounded-xl border-2 border-[#1E293B] bg-[#EA4335] px-2.5 py-1 text-white shadow-[2px_2px_0px_#1E293B]">STORES</span>
-              <span className="rounded-xl border-2 border-[#1E293B] bg-[#34A853] px-2.5 py-1 text-white shadow-[2px_2px_0px_#1E293B]">SERVICE CENTRE</span>
-              <span className="rounded-xl border-2 border-[#1E293B] bg-[#FBBC04] px-2.5 py-1 text-[#0F172A] shadow-[2px_2px_0px_#1E293B]">DISTRIBUTION</span>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-[#0F172A]">
+              <span className="rounded-xl border border-line bg-[#EA4335] px-2.5 py-1 text-white ">STORES</span>
+              <span className="rounded-xl border border-line bg-[#34A853] px-2.5 py-1 text-white ">SERVICE CENTRE</span>
+              <span className="rounded-xl border border-line bg-[#FBBC04] px-2.5 py-1 text-[#0F172A] ">DISTRIBUTION</span>
             </div>
 
             <p className="mt-4 text-sm font-medium leading-relaxed text-[#475569]">
@@ -153,23 +153,23 @@ export function LoginPage() {
             </p>
 
             {/* DevFest Sticker Multi-Site Blueprint */}
-            <div className="mt-6 rounded-2xl border-2 border-[#1E293B] bg-[#F8FAFC] p-4 shadow-[2px_2px_0px_#1E293B]">
-              <div className="mb-2 flex items-center justify-between font-['Outfit',sans-serif] text-xs font-bold text-[#64748B]">
-                <span className="uppercase">// MULTI-SITE TOPOLOGY SCHEMATIC</span>
-                <span className="rounded-md border border-[#1E293B] bg-[#34A853]/20 text-[#166534] px-2 py-0.5 text-[10px] font-black">ISOLATED RLS CELLS</span>
+            <div className="mt-6 rounded-2xl border border-line bg-[#F8FAFC] p-4 ">
+              <div className="mb-2 flex items-center justify-between text-xs font-bold text-[#64748B]">
+                <span className="">// MULTI-SITE TOPOLOGY SCHEMATIC</span>
+                <span className="rounded-md border border-line bg-[#34A853]/20 text-[#166534] px-2 py-0.5 text-xs font-bold">ISOLATED RLS CELLS</span>
               </div>
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-xl border-2 border-[#1E293B] bg-white p-2.5 shadow-[2px_2px_0px_#1E293B]">
-                  <p className="font-['Outfit',sans-serif] text-xs font-black text-[#0F172A]">Central Stores</p>
-                  <p className="text-[10px] text-[#64748B] font-bold">Stock & Ledger</p>
+                <div className="rounded-xl border border-line bg-white p-2.5 ">
+                  <p className="text-xs font-bold text-[#0F172A]">Central Stores</p>
+                  <p className="text-xs text-[#64748B] font-bold">Stock & Ledger</p>
                 </div>
-                <div className="rounded-xl border-2 border-[#1E293B] bg-[#FBBC04] p-2.5 shadow-[2px_2px_0px_#1E293B]">
-                  <p className="font-['Outfit',sans-serif] text-xs font-black text-[#0F172A]">NAVI</p>
-                  <p className="text-[10px] text-[#0F172A] font-bold">Runtime Kernel</p>
+                <div className="rounded-xl border border-line bg-[#FBBC04] p-2.5 ">
+                  <p className="text-xs font-bold text-[#0F172A]">NAVI</p>
+                  <p className="text-xs text-[#0F172A] font-bold">Runtime Kernel</p>
                 </div>
-                <div className="rounded-xl border-2 border-[#1E293B] bg-white p-2.5 shadow-[2px_2px_0px_#1E293B]">
-                  <p className="font-['Outfit',sans-serif] text-xs font-black text-[#0F172A]">Distribution</p>
-                  <p className="text-[10px] text-[#64748B] font-bold">Dispatch Hub</p>
+                <div className="rounded-xl border border-line bg-white p-2.5 ">
+                  <p className="text-xs font-bold text-[#0F172A]">Distribution</p>
+                  <p className="text-xs text-[#64748B] font-bold">Dispatch Hub</p>
                 </div>
               </div>
             </div>
@@ -177,7 +177,7 @@ export function LoginPage() {
         </div>
 
         {/* Technical Annotation Footer */}
-        <div className="flex items-center justify-between rounded-xl border-2 border-[#1E293B] bg-white px-4 py-2 font-['Outfit',sans-serif] text-xs font-bold text-[#475569] shadow-[3px_3px_0px_#1E293B]">
+        <div className="flex items-center justify-between rounded-xl border border-line bg-white px-4 py-2 text-xs font-bold text-[#475569] ">
           <div className="flex items-center gap-3">
             <span>ISOLATION: STRICT RLS</span>
             <span>·</span>
@@ -185,7 +185,7 @@ export function LoginPage() {
             <span>·</span>
             <span>MULTI-SITE OPERATIONS</span>
           </div>
-          <span className="text-[#3B82F6] font-black">AUTH_VERSION: 2.5.0</span>
+          <span className="text-[#3B82F6] font-bold">AUTH_VERSION: 2.5.0</span>
         </div>
       </div>
 
@@ -194,17 +194,17 @@ export function LoginPage() {
         <div className="relative z-10 w-full max-w-[440px]">
           {/* Mobile brand mark */}
           <div className="mb-6 lg:hidden text-center">
-            <div className="inline-block p-2 rounded-2xl bg-white border-2 border-[#1E293B] shadow-[4px_4px_0px_#1E293B] mb-2">
+            <div className="inline-block p-2 rounded-2xl bg-white border border-line mb-2">
               <img
                 src="/navi-logo.png"
                 alt="NAVI"
                 className="mx-auto h-12 w-auto object-contain rounded-lg"
               />
             </div>
-            <h1 className="font-['Outfit',sans-serif] text-2xl font-black text-white drop-shadow-[2px_2px_0px_#1E293B]">
+            <h1 className="text-2xl font-bold text-white drop-shadow-[2px_2px_0px_#1E293B]">
               NAVI Operations
             </h1>
-            <p className="font-['Outfit',sans-serif] text-xs font-bold text-white/90">
+            <p className="text-xs font-bold text-white/90">
               Stores / Service / Distribution
             </p>
           </div>
@@ -213,10 +213,10 @@ export function LoginPage() {
           <div className="devfest-card p-5 sm:p-6 bg-white relative">
             {/* Form Header */}
             <div className="mb-4">
-              <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border-2 border-[#1E293B] bg-[#34A853] px-3 py-0.5 text-[10px] font-black uppercase text-white shadow-[2px_2px_0px_#1E293B]">
+              <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-line bg-[#34A853] px-3 py-0.5 text-xs font-bold text-white ">
                 <span>●</span> OPERATOR ACCESS
               </div>
-              <h2 id="login-title" aria-label="Sign in to NAVI" className="font-['Outfit',sans-serif] text-2xl sm:text-3xl font-black tracking-tight text-[#0F172A]">
+              <h2 id="login-title" aria-label="Sign in to NAVI" className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
                 Sign in to <span className="text-[#3B82F6]">NAVI</span>
               </h2>
               <p className="mt-1 text-xs font-medium text-[#64748B]">
@@ -227,10 +227,10 @@ export function LoginPage() {
             {import.meta.env.DEV && (
             <section aria-labelledby="access-profile-title" className="mb-4">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 id="access-profile-title" className="font-['Outfit',sans-serif] text-xs font-black uppercase tracking-wide text-[#334155]">
+                <h3 id="access-profile-title" className="text-xs font-bold text-[#334155]">
                   Choose an access profile
                 </h3>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-1 text-[9px] font-black uppercase text-[#854D0E]">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-1 text-xs font-bold text-[#854D0E]">
                   <KeyRound className="h-3 w-3" /> Demo accounts
                 </span>
               </div>
@@ -245,7 +245,7 @@ export function LoginPage() {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => selectPersona(persona)}
-                      className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-1.5 py-1.5 text-center text-[10px] font-extrabold leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285F4] focus-visible:ring-offset-1 ${
+                      className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-1.5 py-1.5 text-center text-xs font-bold leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285F4] focus-visible:ring-offset-1 ${
                         selected
                           ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8] shadow-[inset_0_0_0_1px_#2563EB]"
                           : "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#4285F4] hover:bg-[#F8FAFC]"
@@ -262,16 +262,16 @@ export function LoginPage() {
               <div aria-live="polite" className="mt-2 min-h-8 rounded-lg bg-[#F8FAFC] px-2.5 py-2">
                 {activePersona ? (
                   <>
-                    <p className="text-[10px] font-bold leading-relaxed text-[#475569]">
-                      <span className="font-black text-[#0F172A]">{activePersona.label}:</span>{" "}
+                    <p className="text-xs font-bold leading-relaxed text-[#475569]">
+                      <span className="font-bold text-[#0F172A]">{activePersona.label}:</span>{" "}
                       {activePersona.scope.join(" · ")}
                     </p>
-                    <p className="mt-1 text-[9px] font-semibold text-[#64748B]">
+                    <p className="mt-1 text-xs font-semibold text-[#64748B]">
                       Demo credentials filled below. For demonstration only.
                     </p>
                   </>
                 ) : (
-                  <p className="text-[10px] font-medium leading-relaxed text-[#64748B]">
+                  <p className="text-xs font-medium leading-relaxed text-[#64748B]">
                     Choose a role to preview its access and fill the demo sign-in.
                   </p>
                 )}
@@ -286,7 +286,7 @@ export function LoginPage() {
               className="space-y-3"
             >
               {serverError && (
-                <div role="alert" className="rounded-xl border-2 border-[#1E293B] bg-[#EA4335] p-3 text-xs font-bold text-white shadow-[3px_3px_0px_#1E293B]">
+                <div role="alert" className="rounded-xl border border-line bg-[#EA4335] p-3 text-xs font-bold text-white ">
                   {serverError}
                 </div>
               )}
@@ -324,7 +324,7 @@ export function LoginPage() {
                 type="submit"
                 variant="primary"
                 loading={formState.isSubmitting}
-                className="w-full mt-2 h-12 text-sm font-black uppercase tracking-wider rounded-xl devfest-btn"
+                className="w-full mt-2 h-12 text-sm font-bold rounded-xl devfest-btn"
               >
                 <span>Sign in</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />

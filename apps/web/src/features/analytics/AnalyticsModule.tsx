@@ -61,8 +61,8 @@ function Chart({ data, unit }: { data: { label: string; value: number }[]; unit:
               if (item) {
                 return (
                   <div className="rounded border border-[#303432] bg-[#111313] px-3 py-2 text-xs shadow-xl">
-                    <p className="font-mono uppercase text-[#A5A8A6]">{String(item.payload?.label ?? "")}</p>
-                    <p className="font-mono text-base font-bold text-[#FFE500]">
+                    <p className="text-[#A5A8A6]">{String(item.payload?.label ?? "")}</p>
+                    <p className="text-base font-bold text-[#FFE500]">
                       {item.value} <span className="text-xs font-normal text-[#F5F5F0]">{unit}</span>
                     </p>
                   </div>

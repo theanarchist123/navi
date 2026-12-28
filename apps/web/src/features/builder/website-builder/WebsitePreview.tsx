@@ -52,7 +52,7 @@ export function WebsitePreview({ theme, siteName, pages = ["Dashboard", "Invento
     if (theme.headerStyle === "centered")
       return (
         <div style={{ textAlign: "center", padding: "2px 0 4px" }}>
-          <div style={{ fontSize: 6, color: p.primary, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase" }}>{name}</div>
+          <div style={{ fontSize: 6, color: p.primary, fontWeight: 700, letterSpacing: 1, textTransform: "" }}>{name}</div>
           <div style={{ ...heading, fontSize: 12, fontWeight: 700, color: p.text }}>{nav[0]}</div>
           <div style={{ width: 18, height: 2, borderRadius: 2, background: p.primary, margin: "3px auto 0" }} />
         </div>

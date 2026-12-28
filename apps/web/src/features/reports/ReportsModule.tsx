@@ -91,7 +91,7 @@ export function ReportsModule({ page }: ModuleProps) {
             rows={inventory.data.items}
             rowKey={(r) => r.id}
             columns={[
-              { key: "sku", header: "SKU", render: (r) => <span className="font-mono text-xs">{r.sku}</span> },
+              { key: "sku", header: "SKU", render: (r) => <span className="text-xs">{r.sku}</span> },
               { key: "name", header: "Item name", render: (r) => <span className="font-medium">{r.name}</span> },
               { key: "onHand", header: "On hand", align: "right", render: (r) => r.onHand },
               { key: "reorder", header: "Reorder level", align: "right", render: (r) => r.reorderLevel },

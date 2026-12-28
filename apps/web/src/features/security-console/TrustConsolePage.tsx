@@ -20,7 +20,7 @@ function Dot({ name, ok }: { name: string; ok: boolean }) {
       role="img"
       aria-label={`${name}: ${ok ? "passed" : "failed"}`}
       title={`${name}: ${ok ? "passed" : "failed"}`}
-      className={`inline-flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold text-white ${ok ? "bg-success" : "bg-danger"}`}
+      className={`inline-flex h-5 w-5 items-center justify-center rounded text-xs font-bold text-white ${ok ? "bg-success" : "bg-danger"}`}
     >
       {ok ? "✓" : "✗"}
     </span>
@@ -49,10 +49,10 @@ function ProofRow({ definition, result, running, onRun }: { definition: ProofLis
       {result.error && <p role="alert" className="mt-2 text-xs text-danger">Proof could not complete: {result.error}</p>}
       {result.status !== "not-run" && (
         <details className="mt-2 text-xs">
-          <summary className="cursor-pointer font-mono uppercase text-muted hover:text-primary">
+          <summary className="cursor-pointer text-muted hover:text-primary">
             Evidence · ran {result.ranAt ? formatDateTime(result.ranAt) : ""} · {result.durationMs} ms
           </summary>
-          <ul className="mt-2 divide-y divide-border rounded border border-border bg-[#111313] font-mono">
+          <ul className="mt-2 divide-y divide-border rounded border border-border bg-[#111313] ">
             {result.cells.map((c) => (
               <li key={c.label} className="flex justify-between gap-3 px-3 py-1.5 text-xs">
                 <span className={c.ok ? "text-success font-medium" : "text-danger font-medium"}>{c.ok ? "✓" : "✗"} {c.label}</span>
@@ -61,7 +61,7 @@ function ProofRow({ definition, result, running, onRun }: { definition: ProofLis
             ))}
           </ul>
           {Object.keys(result.evidence).length > 0 && (
-            <dl className="mt-2 rounded border border-border bg-[#0d0f0e] p-2.5 font-mono text-[11px] grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-muted">
+            <dl className="mt-2 rounded border border-border bg-[#0d0f0e] p-2.5 text-xs grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-muted">
               {Object.entries(result.evidence).map(([k, v]) => (
                 <div key={k} className="contents"><dt className="text-secondary">{k}</dt><dd className="text-primary truncate">{String(v)}</dd></div>
               ))}
@@ -125,27 +125,27 @@ export function TrustConsolePage() {
     <div className="min-h-full industrial-dot-grid p-6 text-[#0F172A] dark:text-white">
       <main className="mx-auto w-full max-w-5xl">
         <div className="flex items-center justify-between">
-          <Link to="/" className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-mono text-xs font-bold text-[#0F172A] hover:bg-slate-100 transition shadow-[2px_2px_0px_#1E293B] dark:border-[#334155] dark:bg-[#1E293B] dark:text-white dark:hover:bg-slate-800 dark:shadow-[2px_2px_0px_#05070B]">
+          <Link to="/" className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#0F172A] hover:bg-slate-100 transition dark:bg-[#1E293B] dark:text-white dark:hover:bg-slate-800 ">
             ← RETURN TO HUB
           </Link>
           <ThemeToggle />
         </div>
-        <div className="devfest-card mt-4 mb-6 p-6 flex flex-wrap items-center justify-between gap-4 dark:border-[#334155] dark:bg-[#131B2E]">
+        <div className="devfest-card mt-4 mb-6 p-6 flex flex-wrap items-center justify-between gap-4 dark:bg-[#131B2E]">
           <div>
-            <div className="mb-1.5 inline-flex items-center gap-2 rounded-full bg-[#34A853]/15 px-3 py-1 font-mono text-xs font-bold text-[#34A853]">
+            <div className="mb-1.5 inline-flex items-center gap-2 rounded-full bg-[#34A853]/15 px-3 py-1 text-xs font-bold text-[#34A853]">
               <span className="h-2 w-2 rounded-full bg-[#34A853]" />
               SECURITY VERIFICATION ENGINE
             </div>
-            <h1 className="font-['Outfit',sans-serif] text-3xl font-black tracking-tight text-[#0F172A] dark:text-white">
+            <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
               Security &amp; Trust Verification Console
             </h1>
             <p className="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">
               Direct operational verification suite. Proofs execute live against Postgres isolation policies and active schemas.
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-full border-2 border-[#1E293B] bg-[#34A853]/15 px-3.5 py-1.5 font-mono text-xs font-bold text-[#0F172A] shadow-[2px_2px_0px_#1E293B] dark:border-[#334155] dark:text-white dark:shadow-[2px_2px_0px_#05070B]">
+          <div className="flex items-center gap-2 rounded-full border border-line bg-[#34A853]/15 px-3.5 py-1.5 text-xs font-bold text-[#0F172A] dark:text-white ">
             <span className="h-2.5 w-2.5 rounded-full bg-[#34A853] animate-pulse" />
-            STATUS: <span className="text-[#34A853] font-black">ACTIVE</span>
+            STATUS: <span className="text-[#34A853] font-bold">ACTIVE</span>
           </div>
         </div>
       {proofs.loading && !proofs.data && <LoadingState />}
@@ -154,33 +154,33 @@ export function TrustConsolePage() {
         <>
           <div className="mt-4">
             <Panel title="Environment">
-              <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
+              <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs ">
                 <div className="rounded border border-border bg-[#111313] p-2.5">
-                  <dt className="text-muted uppercase text-[10px]">Runtime Mode</dt>
+                  <dt className="text-muted text-xs">Runtime Mode</dt>
                   <dd className="mt-1 text-sm font-semibold text-primary">{proofs.data.environment.nodeEnv}</dd>
                 </div>
                 <div className="rounded border border-border bg-[#111313] p-2.5">
-                  <dt className="text-muted uppercase text-[10px]">Database Engine</dt>
+                  <dt className="text-muted text-xs">Database Engine</dt>
                   <dd className="mt-1 text-sm font-semibold text-primary">{proofs.data.environment.database}</dd>
                 </div>
                 <div className="rounded border border-border bg-[#111313] p-2.5">
-                  <dt className="text-muted uppercase text-[10px]">Connected Role</dt>
+                  <dt className="text-muted text-xs">Connected Role</dt>
                   <dd className="mt-1 text-sm font-semibold text-[#FFE500]">{proofs.data.environment.databaseRole}</dd>
                 </div>
                 <div className="rounded border border-border bg-[#111313] p-2.5">
-                  <dt className="text-muted uppercase text-[10px]">Reserved Lab Site</dt>
+                  <dt className="text-muted text-xs">Reserved Lab Site</dt>
                   <dd className="mt-1 text-sm font-semibold text-primary">{proofs.data.environment.labSite}</dd>
                 </div>
               </dl>
-              <p className="mt-3 text-xs text-muted font-mono">{proofs.data.environment.note}</p>
+              <p className="mt-3 text-xs text-muted ">{proofs.data.environment.note}</p>
             </Panel>
           </div>
           <div className="mt-4">
             <Panel
               title={total > 0 ? `LIVE PROOFS · ${passing} OF ${total} CHECKS PASSING` : "LIVE PROOFS"}
-              actions={<Button variant="primary" onClick={runAll} loading={running.size > 0} className="uppercase font-mono">Run all proofs</Button>}
+              actions={<Button variant="primary" onClick={runAll} loading={running.size > 0} className="">Run all proofs</Button>}
             >
-              {failure && <p role="alert" className="mb-2 rounded border border-danger/40 bg-danger/10 p-2 text-xs font-mono text-danger">{failure}</p>}
+              {failure && <p role="alert" className="mb-2 rounded border border-danger/40 bg-danger/10 p-2 text-xs text-danger">{failure}</p>}
               <ul className="divide-y divide-border">
                 {rows.map((r) => (
                   <ProofRow key={r.definition.id} definition={r.definition} result={r.result} running={running.has(r.definition.id)} onRun={() => void run(r.definition.id)} />
@@ -193,13 +193,13 @@ export function TrustConsolePage() {
       {checks.data && (
         <div className="mt-4">
           <Panel title={checks.data.generatedAt ? `RECORDED TEST SUITE · LAST ${formatDateTime(checks.data.generatedAt)}` : "RECORDED TEST-SUITE RUNS"}>
-            <p className="mb-3 text-xs text-muted font-mono">Automated CI test suite results verified on the host API instance.</p>
+            <p className="mb-3 text-xs text-muted ">Automated CI test suite results verified on the host API instance.</p>
             <ul className="divide-y divide-border">
               {checks.data.checks.map((c) => (
                 <li key={c.id} className="flex items-start justify-between gap-3 py-2.5">
                   <div>
                     <p className="text-sm font-medium text-primary">{c.label}</p>
-                    {c.detail && <p className="text-xs text-muted font-mono">{c.detail}</p>}
+                    {c.detail && <p className="text-xs text-muted ">{c.detail}</p>}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge>{c.environment === "test" ? "TEST ENV" : "PROD"}</Badge>

@@ -6,7 +6,7 @@ import { Button } from "../ui";
 
 export function LoadingState({ label = "Loading operational data…" }: { label?: string }) {
   return (
-    <div role="status" className="flex items-center gap-2.5 py-10 font-mono text-xs uppercase tracking-wider text-slate-500">
+    <div role="status" className="flex items-center gap-2.5 py-10 text-xs text-slate-500">
       <Loader2 className="h-4 w-4 animate-spin text-[#FBBC04]" aria-hidden /> {label}
     </div>
   );
@@ -15,7 +15,7 @@ export function LoadingState({ label = "Loading operational data…" }: { label?
 export function SkeletonLoader({ rows = 4, className = "" }: { rows?: number; className?: string }) {
   return (
     <div className={`devfest-card p-6 animate-pulse space-y-4 ${className}`} role="status" aria-label="Loading content">
-      <div className="flex items-center justify-between pb-3 border-b-2 border-[#1E293B]/20">
+      <div className="flex items-center justify-between pb-3 border-b border-[#1E293B]/20">
         <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-700" />
         <div className="h-7 w-24 rounded-full bg-slate-200 dark:bg-slate-700" />
       </div>
@@ -46,10 +46,10 @@ export function CardSkeleton() {
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
     <div className="devfest-card flex flex-col items-center gap-2.5 p-8 text-center bg-white dark:bg-[#131B2E]">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#1E293B] bg-[#FBBC04] text-[#0F172A] shadow-[2px_2px_0px_#1E293B]">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-[#FBBC04] text-[#0F172A] ">
         <Inbox className="h-6 w-6" aria-hidden />
       </div>
-      <p className="font-['Outfit',sans-serif] text-base font-black uppercase tracking-wider text-[#0F172A] dark:text-white">{title}</p>
+      <p className="text-base font-bold text-[#0F172A] dark:text-white">{title}</p>
       {hint && <p className="max-w-md text-xs font-medium text-slate-600 dark:text-slate-300">{hint}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
@@ -64,10 +64,10 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
       <div className="flex items-start gap-3.5">
         {unavailable ? <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB]" aria-hidden /> : <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#EA4335]" aria-hidden />}
         <div className="flex-1">
-          <p className="font-mono text-xs font-black uppercase tracking-wider text-[#0F172A] dark:text-white">{unavailable ? "Not available yet" : "SYSTEM ALERT · FAULT DETECTED"}</p>
+          <p className="text-xs font-bold text-[#0F172A] dark:text-white">{unavailable ? "Not available yet" : "SYSTEM ALERT · FAULT DETECTED"}</p>
           <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{e?.message ?? "Unexpected system error"}</p>
           {onRetry && !unavailable && (
-            <Button className="mt-3 font-mono font-bold" onClick={onRetry}>
+            <Button className="mt-3 font-bold" onClick={onRetry}>
               Try again
             </Button>
           )}

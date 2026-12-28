@@ -46,9 +46,9 @@ export function RecordView<T>({ layout, caption, rows, rowKey, columns, groupBy,
                 if (row && groupBy(row) !== g) onMove(row, g);
               }}
             >
-              <h3 className="flex items-center justify-between border-b-2 border-[#1E293B] bg-white px-4 py-3 font-['Outfit',sans-serif] text-sm font-black uppercase tracking-wider text-[#0F172A] dark:border-[#334155] dark:bg-[#1E293B] dark:text-white">
+              <h3 className="flex items-center justify-between border-b border-line bg-white px-4 py-3 text-sm font-bold text-[#0F172A] dark:bg-[#1E293B] dark:text-white">
                 <span>{g}</span>
-                <span className="rounded-full border-2 border-[#1E293B] bg-[#FBBC04] px-2.5 py-0.5 font-mono text-[11px] font-black text-[#0F172A] tabular-nums shadow-[1px_1px_0px_#1E293B]">
+                <span className="rounded-full border border-line bg-[#FBBC04] px-2.5 py-0.5 text-xs font-bold text-[#0F172A] tabular-nums ">
                   {items.length}
                 </span>
               </h3>
@@ -61,20 +61,20 @@ export function RecordView<T>({ layout, caption, rows, rowKey, columns, groupBy,
                     key={rowKey(r)}
                     draggable={Boolean(onMove)}
                     onDragStart={(e) => e.dataTransfer.setData("text/plain", rowKey(r))}
-                    className={`rounded-xl border-2 border-[#1E293B] bg-white p-3.5 shadow-[2px_2px_0px_#1E293B] transition-all hover:translate-y-[-1px] dark:border-[#334155] dark:bg-[#131B2E] dark:text-slate-100 dark:shadow-[2px_2px_0px_#05070B] ${
+                    className={`rounded-xl border border-line bg-white p-3.5 transition-all dark:bg-[#131B2E] dark:text-slate-100 ${
                       onMove ? "cursor-grab active:cursor-grabbing" : ""
                     }`}
                   >
                     {card(r)}
                     {onMove && (
-                      <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2.5 dark:border-slate-700">
-                        <label className="font-mono text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Move to:</label>
+                      <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2.5 ">
+                        <label className="text-xs font-bold text-slate-500 dark:text-slate-400">Move to:</label>
                         <select
                           value=""
                           onChange={(e) => {
                             if (e.target.value) onMove(r, e.target.value);
                           }}
-                          className="h-7 rounded-full border-2 border-[#1E293B] bg-slate-50 px-2 text-xs font-bold text-[#0F172A] focus:border-[#FBBC04] dark:border-[#334155] dark:bg-slate-800 dark:text-white"
+                          className="h-7 rounded-full border border-line bg-slate-50 px-2 text-xs font-bold text-[#0F172A] focus:border-[#FBBC04] dark:bg-slate-800 dark:text-white"
                         >
                           <option value="">Choose…</option>
                           {groups

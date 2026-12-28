@@ -63,7 +63,7 @@ export function InventoryModule({ node, page }: ModuleProps) {
             setQrItem(i);
           }}
           title="Generate QR / Barcode Tag"
-          className="rounded-lg border-2 border-[#1E293B] bg-slate-50 p-1 text-[#0F172A] shadow-[1px_1px_0px_#1E293B] hover:bg-[#FBBC04] transition dark:border-[#334155] dark:bg-slate-800 dark:text-white"
+          className="rounded-lg border border-line bg-slate-50 p-1 text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white"
         >
           <QrCode className="h-4 w-4" />
         </button>
@@ -77,7 +77,7 @@ export function InventoryModule({ node, page }: ModuleProps) {
         title={page.title}
         subtitle="Stock levels from the site database. Select an item to see its ledger."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {permissions.has("inventory:manage") && (
               <Button variant="primary" onClick={() => setCreating((v) => !v)} aria-expanded={creating}>New item</Button>
             )}
@@ -197,7 +197,7 @@ function ItemDetail({
               <Button
                 variant="secondary"
                 onClick={() => onGenerateQr(detail.data!.item)}
-                className="gap-1.5 h-8 text-xs font-mono"
+                className="gap-1.5 h-8 text-xs "
               >
                 <QrCode className="h-3.5 w-3.5 text-[#FBBC04]" /> Label
               </Button>
@@ -214,7 +214,7 @@ function ItemDetail({
           )}
           {fields.length > 0 && (
             <div className="mt-4 flex flex-col gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Fields</h3>
+              <h3 className="text-xs font-semibold text-muted">Fields</h3>
               {fields.map((f) => (
                 <FieldInput
                   key={`${itemId}-${f.id}`}
@@ -227,7 +227,7 @@ function ItemDetail({
               {canEdit && <Button variant="primary" disabled={!dirty} loading={saving} onClick={save}>Save fields</Button>}
             </div>
           )}
-          <h3 className="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Stock ledger (latest 50)</h3>
+          <h3 className="mb-1 mt-4 text-xs font-semibold text-muted">Stock ledger (latest 50)</h3>
           <DataTable
             caption="Stock ledger"
             rows={detail.data.ledger}

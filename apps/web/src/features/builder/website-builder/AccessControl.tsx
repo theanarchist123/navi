@@ -30,7 +30,7 @@ export function AccessControl({ value, onChange, users, roles, alwaysIds }: { va
       <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[3px] border border-[#303432] bg-[#111313] px-3 py-2.5">
         <span>
           <span className="block text-sm font-medium text-[#F5F5F0]">All users</span>
-          <span className="block text-[11px] text-[#A5A8A6]">Everyone with a NAVI account today</span>
+          <span className="block text-xs text-[#A5A8A6]">Everyone with a NAVI account today</span>
         </span>
         <span className="relative inline-flex">
           <input type="checkbox" role="switch" className="peer sr-only" checked={all} onChange={(e) => onChange({ ...value, mode: e.target.checked ? "all" : "selected" })} aria-label="All users" />
@@ -40,7 +40,7 @@ export function AccessControl({ value, onChange, users, roles, alwaysIds }: { va
       </label>
 
       <label className="flex flex-col gap-1">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A5A8A6]">Visitor role</span>
+        <span className="text-xs font-semibold text-[#A5A8A6]">Visitor role</span>
         <select value={value.roleId} onChange={(e) => onChange({ ...value, roleId: e.target.value })} className="h-9 rounded-[3px] border border-[#303432] bg-[#171919] px-2.5 text-sm text-[#F5F5F0] focus:border-[#FFE500] focus:outline-none focus:ring-2 focus:ring-[#FFE500]/20">
           {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
@@ -60,16 +60,16 @@ export function AccessControl({ value, onChange, users, roles, alwaysIds }: { va
                   <input type="checkbox" className="h-4 w-4 accent-[#FFE500]" checked={always || all || selected.has(u.id)} disabled={always || all} onChange={() => toggle(u.id)} aria-label={u.displayName} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-[#F5F5F0]">{u.displayName}</span>
-                    <span className="block truncate text-[11px] text-[#A5A8A6]">{u.email}</span>
+                    <span className="block truncate text-xs text-[#A5A8A6]">{u.email}</span>
                   </span>
-                  {always && <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#FFE500]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#FFE500]"><ShieldCheck className="h-3 w-3" aria-hidden /> Admin</span>}
+                  {always && <span className="inline-flex items-center gap-1 rounded-[3px] bg-[#FFE500]/10 px-1.5 py-0.5 text-xs font-semibold text-[#FFE500]"><ShieldCheck className="h-3 w-3" aria-hidden /> Admin</span>}
                 </label>
               </li>
             );
           })}
           {shown.length === 0 && <li className="px-3 py-4 text-center text-xs text-[#A5A8A6]">No people match.</li>}
         </ul>
-        <p className="mt-1.5 text-[11px] text-[#A5A8A6]">{all ? "Everyone can open this website." : `${value.userIds.filter((id) => !alwaysIds.has(id)).length} selected · people without access see a 403.`}</p>
+        <p className="mt-1.5 text-xs text-[#A5A8A6]">{all ? "Everyone can open this website." : `${value.userIds.filter((id) => !alwaysIds.has(id)).length} selected · people without access see a 403.`}</p>
       </div>
     </div>
   );
@@ -109,8 +109,8 @@ export function AccessDialog({ website, onClose, onSaved }: { website: DeployedW
   return (
     <Dialog label={`Access to ${website.name}`} onClose={onClose}>
       <div className="p-6">
-        <h2 className="font-['Barlow_Condensed',sans-serif] uppercase tracking-wider text-lg font-bold">Who can open “{website.name}”?</h2>
-        <p className="mb-4 mt-0.5 font-mono text-xs text-[#A5A8A6]">{website.path}</p>
+        <h2 className="font-['Barlow_Condensed',sans-serif] text-lg font-bold">Who can open “{website.name}”?</h2>
+        <p className="mb-4 mt-0.5 text-xs text-[#A5A8A6]">{website.path}</p>
         {data.error ? <ErrorState error={data.error} onRetry={data.reload} /> : null}
         {!data.data || !value ? (
           <p className="flex items-center gap-2 py-6 text-sm text-[#A5A8A6]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading people…</p>

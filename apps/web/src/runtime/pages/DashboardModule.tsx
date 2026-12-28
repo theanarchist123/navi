@@ -68,15 +68,15 @@ function CircularGauge({
           />
         </svg>
         <div className="absolute flex flex-col items-center">
-          <span className="font-['Outfit',sans-serif] text-xl font-black text-[#0F172A] dark:text-white">
+          <span className="text-xl font-bold text-[#0F172A] dark:text-white">
             {percentage}%
           </span>
         </div>
       </div>
-      <p className="mt-2 font-['Outfit',sans-serif] text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-white">
+      <p className="mt-2 text-xs font-bold text-[#0F172A] dark:text-white">
         {label}
       </p>
-      <p className="font-mono text-[10px] text-slate-500">{sublabel}</p>
+      <p className="text-xs text-slate-500">{sublabel}</p>
     </div>
   );
 }
@@ -100,14 +100,14 @@ function StatTile({
   }[tone];
 
   return (
-    <div className={`devfest-card p-4 transition-transform hover:-translate-y-0.5 ${borderTone}`}>
-      <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+    <div className={`devfest-card p-4 transition-transform ${borderTone}`}>
+      <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
         {label}
       </p>
-      <p className="mt-1 font-['Outfit',sans-serif] text-3xl font-black tabular-nums text-[#0F172A] dark:text-white">
+      <p className="mt-1 text-3xl font-bold tabular-nums text-[#0F172A] dark:text-white">
         {value}
       </p>
-      {note && <p className="mt-1 font-mono text-[10px] font-medium text-slate-500">{note}</p>}
+      {note && <p className="mt-1 text-xs font-medium text-slate-500">{note}</p>}
     </div>
   );
 }
@@ -171,13 +171,13 @@ export function DashboardModule({ page }: ModuleProps) {
       <SetupChecklist />
 
       {/* Industrial Operational Ticker Tape */}
-      <div className="mb-6 overflow-hidden rounded-xl border-2 border-[#1E293B] bg-white px-4 py-2 font-mono text-xs text-[#0F172A] shadow-[3px_3px_0px_#1E293B] dark:border-[#334155] dark:bg-[#0D1424] dark:text-white dark:shadow-[3px_3px_0px_#020617]">
+      <div className="mb-6 overflow-hidden rounded-xl border border-line bg-white px-4 py-2 text-xs text-[#0F172A] dark:bg-[#0D1424] dark:text-white ">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 shrink-0">
-            <span className="flex h-2 w-2 rounded-full bg-[#FBBC04] animate-ping" />
-            <span className="font-bold uppercase tracking-wider text-[#D97706] dark:text-[#FBBC04]">OPERATIONAL TICKER:</span>
+            <span className="flex h-2 w-2 rounded-full bg-[#FBBC04] " />
+            <span className="font-bold text-[#D97706] dark:text-[#FBBC04]">OPERATIONAL TICKER:</span>
           </div>
-          <div className="flex items-center gap-6 overflow-x-auto text-[11px] text-slate-600 dark:text-slate-300">
+          <div className="flex items-center gap-6 overflow-x-auto text-xs text-slate-600 dark:text-slate-300">
             <span>
               SITE: <strong className="text-[#0F172A] dark:text-white">{config.name}</strong>
             </span>
@@ -246,35 +246,35 @@ export function DashboardModule({ page }: ModuleProps) {
         {/* Quick-Action Pad */}
         <div className="devfest-card p-4 flex flex-col justify-between">
           <div>
-            <h3 className="font-['Outfit',sans-serif] text-xs font-black uppercase tracking-wider text-[#0F172A] dark:text-white flex items-center gap-1.5 border-b-2 border-slate-100 pb-2 dark:border-slate-800">
+            <h3 className="text-xs font-bold text-[#0F172A] dark:text-white flex items-center gap-1.5 border-b border-slate-100 pb-2 ">
               <Zap className="h-4 w-4 text-[#FBBC04]" /> Dispatch Launchpad
             </h3>
-            <p className="mt-1 font-mono text-[10px] text-slate-500">Quick shortcuts to station tasks</p>
+            <p className="mt-1 text-xs text-slate-500">Quick shortcuts to station tasks</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2 mt-3">
             <Link
               to={`${basePath}/requests`}
-              className="flex items-center gap-2 rounded-xl border-2 border-[#1E293B] bg-slate-50 p-2 font-mono text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:border-[#334155] dark:bg-slate-800 dark:text-white"
+              className="flex items-center gap-2 rounded-xl border border-line bg-slate-50 p-2 text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white"
             >
               <Plus className="h-4 w-4 text-[#2563EB]" /> +Request
             </Link>
             <button
               type="button"
               onClick={() => setIsScannerOpen(true)}
-              className="flex items-center gap-2 rounded-xl border-2 border-[#1E293B] bg-slate-50 p-2 font-mono text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:border-[#334155] dark:bg-slate-800 dark:text-white text-left"
+              className="flex items-center gap-2 rounded-xl border border-line bg-slate-50 p-2 text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white text-left"
             >
               <ScanLine className="h-4 w-4 text-[#FBBC04]" /> Scan SKU
             </button>
             <Link
               to={`${basePath}/inventory`}
-              className="flex items-center gap-2 rounded-xl border-2 border-[#1E293B] bg-slate-50 p-2 font-mono text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:border-[#334155] dark:bg-slate-800 dark:text-white"
+              className="flex items-center gap-2 rounded-xl border border-line bg-slate-50 p-2 text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white"
             >
               <Boxes className="h-4 w-4 text-[#34A853]" /> Stock Bin
             </Link>
             <Link
               to={`${basePath}/approvals`}
-              className="flex items-center gap-2 rounded-xl border-2 border-[#1E293B] bg-slate-50 p-2 font-mono text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:border-[#334155] dark:bg-slate-800 dark:text-white"
+              className="flex items-center gap-2 rounded-xl border border-line bg-slate-50 p-2 text-xs font-bold text-[#0F172A] hover:bg-[#FBBC04] transition dark:bg-slate-800 dark:text-white"
             >
               <Clock className="h-4 w-4 text-[#EA4335]" /> Queue ({pendingApprovals})
             </Link>
@@ -284,45 +284,45 @@ export function DashboardModule({ page }: ModuleProps) {
 
       {/* Request Pipeline Funnel Visualizer */}
       <div className="devfest-card mb-6 p-5">
-        <h3 className="font-['Outfit',sans-serif] text-sm font-black uppercase tracking-wider text-[#0F172A] dark:text-white flex items-center justify-between border-b-2 border-slate-100 pb-3 dark:border-slate-800">
+        <h3 className="text-sm font-bold text-[#0F172A] dark:text-white flex items-center justify-between border-b border-slate-100 pb-3 ">
           <span className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-[#2563EB] dark:text-[#FBBC04]" />
             Material Lifecycle Pipeline
           </span>
-          <span className="font-mono text-xs text-slate-500 font-normal">Active Operations Flow</span>
+          <span className="text-xs text-slate-500 font-normal">Active Operations Flow</span>
         </h3>
 
         <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="rounded-xl border-2 border-[#1E293B] bg-blue-50/50 p-3.5 dark:border-[#334155] dark:bg-blue-950/20">
-            <span className="font-mono text-[10px] font-bold uppercase text-slate-500">Stage 1 · Submitted</span>
-            <p className="mt-1 font-['Outfit',sans-serif] text-2xl font-black text-[#2563EB] dark:text-[#4285F4]">
+          <div className="rounded-xl border border-line bg-blue-50/50 p-3.5 dark:bg-blue-950/20">
+            <span className="text-xs font-bold text-slate-500">Stage 1 · Submitted</span>
+            <p className="mt-1 text-2xl font-bold text-[#2563EB] dark:text-[#4285F4]">
               {pendingApprovals}
             </p>
-            <p className="font-mono text-[10px] text-slate-500">In triage</p>
+            <p className="text-xs text-slate-500">In triage</p>
           </div>
 
-          <div className="rounded-xl border-2 border-[#1E293B] bg-amber-50/50 p-3.5 dark:border-[#334155] dark:bg-amber-950/20">
-            <span className="font-mono text-[10px] font-bold uppercase text-slate-500">Stage 2 · Approved</span>
-            <p className="mt-1 font-['Outfit',sans-serif] text-2xl font-black text-[#D97706] dark:text-[#FBBC04]">
+          <div className="rounded-xl border border-line bg-amber-50/50 p-3.5 dark:bg-amber-950/20">
+            <span className="text-xs font-bold text-slate-500">Stage 2 · Approved</span>
+            <p className="mt-1 text-2xl font-bold text-[#D97706] dark:text-[#FBBC04]">
               {approvedRequests}
             </p>
-            <p className="font-mono text-[10px] text-slate-500">Ready for store</p>
+            <p className="text-xs text-slate-500">Ready for store</p>
           </div>
 
-          <div className="rounded-xl border-2 border-[#1E293B] bg-indigo-50/50 p-3.5 dark:border-[#334155] dark:bg-indigo-950/20">
-            <span className="font-mono text-[10px] font-bold uppercase text-slate-500">Stage 3 · Issued</span>
-            <p className="mt-1 font-['Outfit',sans-serif] text-2xl font-black text-[#4F46E5] dark:text-[#818CF8]">
+          <div className="rounded-xl border border-line bg-indigo-50/50 p-3.5 dark:bg-indigo-950/20">
+            <span className="text-xs font-bold text-slate-500">Stage 3 · Issued</span>
+            <p className="mt-1 text-2xl font-bold text-[#4F46E5] dark:text-[#818CF8]">
               {issuedRequests}
             </p>
-            <p className="font-mono text-[10px] text-slate-500">Stock handed out</p>
+            <p className="text-xs text-slate-500">Stock handed out</p>
           </div>
 
-          <div className="rounded-xl border-2 border-[#1E293B] bg-emerald-50/50 p-3.5 dark:border-[#334155] dark:bg-emerald-950/20">
-            <span className="font-mono text-[10px] font-bold uppercase text-slate-500">Stage 4 · Fulfilled</span>
-            <p className="mt-1 font-['Outfit',sans-serif] text-2xl font-black text-[#16A34A] dark:text-[#34A853]">
+          <div className="rounded-xl border border-line bg-emerald-50/50 p-3.5 dark:bg-emerald-950/20">
+            <span className="text-xs font-bold text-slate-500">Stage 4 · Fulfilled</span>
+            <p className="mt-1 text-2xl font-bold text-[#16A34A] dark:text-[#34A853]">
               {fulfilledRequests}
             </p>
-            <p className="font-mono text-[10px] text-slate-500">Consumed / closed</p>
+            <p className="text-xs text-slate-500">Consumed / closed</p>
           </div>
         </div>
       </div>
@@ -340,16 +340,16 @@ export function DashboardModule({ page }: ModuleProps) {
               return (
                 <div
                   key={n.id}
-                  className="rounded-xl border-2 border-[#1E293B] bg-slate-50 p-3 shadow-[2px_2px_0px_#1E293B] dark:border-[#334155] dark:bg-[#1A243B] flex flex-col justify-between"
+                  className="rounded-xl border border-line bg-slate-50 p-3 dark:bg-[#1A243B] flex flex-col justify-between"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-['Outfit',sans-serif] text-sm font-bold text-[#0F172A] dark:text-white">
+                    <span className="text-sm font-bold text-[#0F172A] dark:text-white">
                       {def?.displayName ?? n.moduleType}
                     </span>
                     {def && <Badge tone={statusTone[def.implementationStatus]}>{def.implementationStatus}</Badge>}
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2 dark:border-slate-800 font-mono text-[11px]">
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
                     <span className="text-slate-500">{n.moduleType}</span>
                     {pageLink ? (
                       <Link

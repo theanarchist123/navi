@@ -39,6 +39,13 @@ interface Props<T> {
 
 type SortDirection = "asc" | "desc" | null;
 
+/** True when any text or number inside the row, including nested lists, contains the search text. */
+function matches(value: unknown, q: string): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "object") return Object.values(value).some((v) => matches(v, q));
+  return String(value).toLowerCase().includes(q);
+}
+
 /** Compact, aligned table with live search, column sorting, client pagination, and bulk operations. */
 export function DataTable<T>({
   columns,
@@ -50,7 +57,7 @@ export function DataTable<T>({
   selectedKey,
   caption,
   searchable = true,
-  searchPlaceholder = "Filter records by keyword…",
+  searchPlaceholder = "Search…",
   pageSize: initialPageSize = 15,
   selectable = false,
   bulkActions,
@@ -87,16 +94,7 @@ export function DataTable<T>({
   const filteredRows = useMemo(() => {
     if (!search.trim()) return rows;
     const q = search.toLowerCase();
-    return rows.filter((row) => {
-      // Check all primitive properties of the row
-      return Object.values(row as Record<string, unknown>).some((val) => {
-        if (val === null || val === undefined) return false;
-        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
-          return String(val).toLowerCase().includes(q);
-        }
-        return false;
-      });
-    });
+    return rows.filter((row) => matches(row, q));
   }, [rows, search]);
 
   // 2. Sort filtered rows
@@ -171,7 +169,7 @@ export function DataTable<T>({
       {/* Top Filter & Toolbar */}
       {showSearch && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[240px] max-w-md">
+          <div className="relative flex-1 min-w-[180px] max-w-md">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               type="text"
@@ -181,7 +179,7 @@ export function DataTable<T>({
                 setCurrentPage(1);
               }}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-full border-2 border-[#1E293B] bg-white pl-9 pr-9 font-mono text-xs font-medium text-[#0F172A] shadow-[2px_2px_0px_#1E293B] focus:border-[#FBBC04] focus:outline-none dark:border-[#334155] dark:bg-[#131B2E] dark:text-[#F8FAFC] dark:shadow-[2px_2px_0px_#05070B]"
+              className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-9 text-sm text-ink focus:border-[#2563EB] focus:outline-none"
             />
             {search && (
               <button
@@ -195,9 +193,9 @@ export function DataTable<T>({
             )}
           </div>
 
-          <div className="flex items-center gap-2 font-mono text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span>
-              Showing <strong className="text-[#0F172A] dark:text-white">{sortedRows.length}</strong> of {rows.length} records
+              <strong className="text-ink">{sortedRows.length}</strong> of {rows.length}
             </span>
           </div>
         </div>
@@ -205,10 +203,10 @@ export function DataTable<T>({
 
       {/* Main Table Container */}
       <div className="devfest-card overflow-x-auto">
-        <table className="w-full border-collapse text-left text-xs text-[#0F172A] dark:text-[#F8FAFC]">
+        <table className="stack-table w-full border-collapse text-left text-sm text-ink">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b-2 border-[#1E293B] bg-slate-100 dark:bg-[#1E293B] font-mono text-xs font-bold tracking-wider uppercase text-slate-700 dark:text-slate-300">
+            <tr className="border-b border-line bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
               {showBulk && (
                 <th scope="col" className="w-10 px-4 py-3">
                   <button
@@ -220,7 +218,7 @@ export function DataTable<T>({
                     {isAllCurrentSelected ? (
                       <CheckSquare className="h-4 w-4 text-[#4285F4]" />
                     ) : hasSomeCurrentSelected ? (
-                      <div className="h-4 w-4 rounded border-2 border-[#4285F4] bg-[#4285F4]/30" />
+                      <div className="h-4 w-4 rounded border border-[#4285F4] bg-[#4285F4]/30" />
                     ) : (
                       <Square className="h-4 w-4" />
                     )}
@@ -264,10 +262,10 @@ export function DataTable<T>({
               <tr>
                 <td colSpan={columns.length + (showBulk ? 1 : 0)} className="px-4 py-12 text-center">
                   <div className="flex flex-col items-center gap-2">
-                    <p className="font-['Outfit',sans-serif] text-base font-bold text-[#0F172A] dark:text-white">
+                    <p className="text-base font-bold text-[#0F172A] dark:text-white">
                       No matching records found
                     </p>
-                    <p className="font-mono text-xs text-slate-500">Try adjusting your keyword filter “{search}”</p>
+                    <p className="text-xs text-slate-500">Try adjusting your keyword filter “{search}”</p>
                     <Button variant="secondary" className="mt-2" onClick={() => setSearch("")}>
                       Reset search filter
                     </Button>
@@ -317,8 +315,9 @@ export function DataTable<T>({
                     {columns.map((c) => (
                       <td
                         key={c.key}
+                        data-label={c.header}
                         className={`px-4 py-3 align-middle ${
-                          c.align === "right" ? "text-right font-mono tabular-nums font-bold" : ""
+                          c.align === "right" ? "text-right tabular-nums font-bold" : ""
                         }`}
                       >
                         {c.render(row)}
@@ -333,8 +332,8 @@ export function DataTable<T>({
       </div>
 
       {/* Pagination Footer */}
-      {sortedRows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-2 py-1 font-mono text-xs text-slate-600 dark:text-slate-400">
+      {sortedRows.length > 10 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-2 py-1 text-xs text-slate-600 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <span>Rows per page:</span>
             <select
@@ -343,7 +342,7 @@ export function DataTable<T>({
                 setPageSize(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="h-7 rounded-lg border-2 border-[#1E293B] bg-white px-2 font-bold text-[#0F172A] shadow-[1px_1px_0px_#1E293B] dark:border-[#334155] dark:bg-[#131B2E] dark:text-[#F8FAFC]"
+              className="h-7 rounded-lg border border-line bg-white px-2 font-bold text-[#0F172A] dark:bg-[#131B2E] dark:text-[#F8FAFC]"
             >
               <option value={10}>10</option>
               <option value={15}>15</option>
@@ -386,10 +385,10 @@ export function DataTable<T>({
 
       {/* Floating Bulk Operations Dock */}
       {selectedKeys.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-4 duration-200">
-          <div className="flex items-center gap-3 rounded-2xl border-3 border-[#1E293B] bg-white p-2 px-4 shadow-[5px_5px_0px_#1E293B] dark:border-[#334155] dark:bg-[#131B2E] dark:shadow-[5px_5px_0px_#05070B]">
-            <div className="flex items-center gap-2 border-r-2 border-slate-200 pr-3 font-mono text-xs font-bold text-[#0F172A] dark:border-slate-700 dark:text-white">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FBBC04] text-[11px] font-black text-[#0F172A]">
+        <div className="fixed bottom-20 left-1/2 max-w-[95vw] md:bottom-6 z-40 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-4 duration-200">
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2 px-4 dark:bg-[#131B2E] ">
+            <div className="flex items-center gap-2 border-r border-slate-200 pr-3 text-xs font-bold text-[#0F172A] dark:text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FBBC04] text-xs font-bold text-[#0F172A]">
                 {selectedKeys.length}
               </span>
               <span>selected</span>

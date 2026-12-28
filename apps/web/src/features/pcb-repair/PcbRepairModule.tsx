@@ -116,7 +116,7 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
             return (
               <div className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="font-mono text-sm font-semibold">{r.boardSerial}</span>
+                  <span className="text-sm font-semibold">{r.boardSerial}</span>
                   <StatusBadge status={r.status} />
                 </div>
                 <p className="text-xs text-muted">Job #{shortId(r.id)} · {formatDateTime(r.createdAt)}</p>
@@ -130,7 +130,7 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
                         key={next}
                         type="button"
                         onClick={() => handleTransition(r, next)}
-                        className="rounded bg-[#171919] border border-[#303432] px-2 py-1 font-mono text-xs font-medium text-primary hover:bg-[#202422] hover:border-[#FFE500] transition"
+                        className="rounded bg-[#171919] border border-[#303432] px-2 py-1 text-xs font-medium text-primary hover:bg-[#202422] hover:border-[#FFE500] transition"
                       >
                         Move to {next} →
                       </button>
@@ -141,7 +141,7 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
             );
           }}
           columns={[
-            { key: "serial", header: "Board Serial", render: (r) => <span className="font-mono font-medium">{r.boardSerial}</span> },
+            { key: "serial", header: "Board Serial", render: (r) => <span className="font-medium">{r.boardSerial}</span> },
             { key: "id", header: "Job ID", render: (r) => `#${shortId(r.id)}` },
             { key: "customer", header: "Customer", render: (r) => r.customerName || "—" },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
@@ -177,7 +177,7 @@ export function PcbRepairModule({ page, layout }: ModuleProps) {
           ]}
           detail={(r) => (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-muted">Serial</dt><dd className="font-mono font-medium">{r.boardSerial}</dd>
+              <dt className="text-muted">Serial</dt><dd className="font-medium">{r.boardSerial}</dd>
               {Object.entries(r.extras ?? {}).map(([k, v]) => (
                 <Fragment key={k}><dt className="text-muted">{k}</dt><dd>{String(v)}</dd></Fragment>
               ))}
