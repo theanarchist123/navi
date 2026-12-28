@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { Mic, MicOff, Sparkles, Send, Bot, CheckCircle2, AlertCircle, Languages } from "lucide-react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
+import { Mic, MicOff } from "lucide-react";
 import type { ModuleDefinition, SiteConfiguration } from "@opshub/contracts";
 import { Button } from "../../components/ui";
 import { notify } from "../../stores/toast";
@@ -11,17 +11,13 @@ interface BoloAndBuildProps {
   onApplyConfig: (nextConfig: SiteConfiguration, message: string) => void;
 }
 
-type LangOption = { code: string; label: string; name: string };
-const SUPPORTED_LANGS: LangOption[] = [
-  { code: "en-IN", label: "EN", name: "English (India)" },
-  { code: "hi-IN", label: "हिं", name: "हिन्दी (Hindi)" },
-  { code: "mr-IN", label: "मरा", name: "मराठी (Marathi)" },
+const LANGS = [
+  { code: "en-IN", name: "English" },
+  { code: "hi-IN", name: "हिन्दी" },
+  { code: "mr-IN", name: "मराठी" },
 ];
 
-/**
- * Natural language intent parser for Electrolyte operations & modular assembly.
- * Understands English, Hindi, and Marathi commands for industrial flows.
- */
+/** Picks modules from the words in a sentence (English, Hindi or Marathi). Plain keyword matching. */
 function parseVoiceInstruction(
   transcript: string,
   config: SiteConfiguration,
@@ -162,18 +158,15 @@ function parseVoiceInstruction(
   if (modulesToAdd.size === 0) {
     return {
       success: false,
-      message: `Could not derive architectural intent from: "${transcript}". Try saying: "Add Returns and PCB Repair", "स्टॉक आणि मंजुरी जोडा", or "Add Returns, damaged items don't go to stock".`,
+      message: `No module recognised in "${transcript}". Name what you need, for example "returns", "repair" or "approval".`,
       modulesToAdd: [],
       edgesToConnect: [],
     };
   }
 
   const addedList = Array.from(modulesToAdd);
-  const feedbackMsg = isolateFromStock
-    ? `Configured ${addedList.join(", ")} isolated from Inventory (Damaged items quarantine rule applied).`
-    : `Synthesized architecture: added [${addedList.join(", ")}]${
-        edgesToConnect.length ? ` with ${edgesToConnect.length} typed wire(s)` : ""
-      }.`;
+  const names = addedList.map((type) => defs.find((d) => d.type === type)?.displayName ?? type).join(", ");
+  const feedbackMsg = isolateFromStock ? `Added ${names}, not connected to Inventory.` : `Added ${names}.`;
 
   return {
     success: true,
@@ -184,279 +177,81 @@ function parseVoiceInstruction(
 }
 
 export function BoloAndBuild({ config, defs, onApplyConfig }: BoloAndBuildProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [lang, setLang] = useState<string>("en-IN");
+  const [lang, setLang] = useState("en-IN");
   const [query, setQuery] = useState("");
-  const [isListening, setIsListening] = useState(false);
-  const [aiStatus, setAiStatus] = useState<"idle" | "listening" | "synthesizing" | "success" | "error">("idle");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const recognition = useRef<any>(null);
 
-  const recognitionRef = useRef<any>(null);
-
-  useEffect(() => {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.lang = lang;
-
-      recognition.onstart = () => {
-        setIsListening(true);
-        setAiStatus("listening");
-      };
-
-      recognition.onresult = (event: any) => {
-        const text = Array.from(event.results)
-          .map((r: any) => r[0].transcript)
-          .join("");
-        setQuery(text);
-      };
-
-      recognition.onerror = (err: any) => {
-        console.warn("Speech recognition error:", err);
-        setIsListening(false);
-        setAiStatus("idle");
-        notify.info("Voice input unavailable or timed out. You can also type your command.");
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-        if (aiStatus === "listening") {
-          setAiStatus("idle");
-        }
-      };
-
-      recognitionRef.current = recognition;
-    }
-  }, [lang, aiStatus]);
+  useEffect(() => () => recognition.current?.abort?.(), []);
 
   const toggleListen = () => {
-    if (!recognitionRef.current) {
-      notify.error("Speech Recognition is not supported by your browser. Please type your prompt.");
-      return;
-    }
-
-    if (isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-      setAiStatus("idle");
-    } else {
-      setQuery("");
-      setFeedback(null);
-      try {
-        recognitionRef.current.lang = lang;
-        recognitionRef.current.start();
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    if (listening) return recognition.current?.stop();
+    const Speech = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!Speech) return notify.error("This browser cannot listen. Type what you need instead.");
+    const r = new Speech();
+    r.lang = lang;
+    r.interimResults = true;
+    r.onresult = (event: any) => setQuery(Array.from(event.results).map((x: any) => x[0].transcript).join(""));
+    r.onerror = () => notify.info("Voice input did not work. You can type instead.");
+    r.onend = () => setListening(false);
+    recognition.current = r;
+    setFeedback(null);
+    setQuery("");
+    r.start();
+    setListening(true);
   };
 
-  const handleExecute = (promptText = query) => {
-    if (!promptText.trim()) return;
-    setAiStatus("synthesizing");
+  const build = (event: FormEvent) => {
+    event.preventDefault();
+    if (!query.trim()) return;
+    const parsed = parseVoiceInstruction(query, config, defs);
+    if (!parsed.success) return setFeedback({ ok: false, text: parsed.message });
 
-    setTimeout(() => {
-      const parsed = parseVoiceInstruction(promptText, config, defs);
-      if (!parsed.success) {
-        setAiStatus("error");
-        setFeedback(parsed.message);
-        notify.error("That instruction was not understood");
-        return;
+    let next = config;
+    for (const type of parsed.modulesToAdd) {
+      const def = defs.find((d) => d.type === type);
+      if (def && !next.modules.nodes.some((n) => n.moduleType === def.type)) {
+        const count = next.modules.nodes.length;
+        next = addModule(next, def, { x: 100 + (count % 3) * 290, y: 80 + Math.floor(count / 3) * 190 });
       }
-
-      let nextConfig = config;
-      let count = 0;
-
-      // 1. Add modules
-      for (const mType of parsed.modulesToAdd) {
-        const def = defs.find((d) => d.type === mType);
-        if (def && !nextConfig.modules.nodes.some((n) => n.moduleType === def.type)) {
-          const pos = {
-            x: 100 + (nextConfig.modules.nodes.length % 3) * 290,
-            y: 80 + Math.floor(nextConfig.modules.nodes.length / 3) * 190,
-          };
-          nextConfig = addModule(nextConfig, def, pos);
-          count++;
-        }
-      }
-
-      // 2. Wire edges if feasible
-      for (const edgeReq of parsed.edgesToConnect) {
-        const srcNode = nextConfig.modules.nodes.find((n) => n.moduleType === edgeReq.source);
-        const tgtNode = nextConfig.modules.nodes.find((n) => n.moduleType === edgeReq.target);
-        if (srcNode && tgtNode) {
-          const srcDef = defs.find((d) => d.type === srcNode.moduleType);
-          const tgtDef = defs.find((d) => d.type === tgtNode.moduleType);
-          const outPort = srcDef?.ports.find((p) => p.direction === "output");
-          const inPort = tgtDef?.ports.find((p) => p.direction === "input");
-          if (outPort && inPort) {
-            nextConfig = addEdge(nextConfig, {
-              sourceNodeId: srcNode.id,
-              sourcePortId: outPort.id,
-              targetNodeId: tgtNode.id,
-              targetPortId: inPort.id,
-            });
-          }
-        }
-      }
-
-      setAiStatus("success");
-      setFeedback(parsed.message);
-      onApplyConfig(nextConfig, parsed.message);
-      notify.success(parsed.message);
-    }, 600);
+    }
+    for (const wire of parsed.edgesToConnect) {
+      const source = next.modules.nodes.find((n) => n.moduleType === wire.source);
+      const target = next.modules.nodes.find((n) => n.moduleType === wire.target);
+      const out = defs.find((d) => d.type === source?.moduleType)?.ports.find((p) => p.direction === "output");
+      const into = defs.find((d) => d.type === target?.moduleType)?.ports.find((p) => p.direction === "input");
+      if (source && target && out && into) next = addEdge(next, { sourceNodeId: source.id, sourcePortId: out.id, targetNodeId: target.id, targetPortId: into.id });
+    }
+    if (next === config) return setFeedback({ ok: false, text: "Those modules are already on this site." });
+    setFeedback({ ok: true, text: `${parsed.message} Check it, then publish.` });
+    onApplyConfig(next, parsed.message);
   };
-
-  const samplePrompts = [
-    "Add Returns, damaged items don't go to stock",
-    "Add PCB Repair and Component Consumption for L3 technician intake",
-    "वापसी आणि गुणवत्ता नियंत्रण (Returns and QC) जोडा",
-    "स्टॉक और रीपेयर मॉड्यूल जोड़ें (Add Stock and Repair modules)",
-  ];
 
   return (
-    <div className="relative mb-3">
-      {/* Pill Trigger */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-[#FFFFFF] p-2.5 dark:bg-[#131B2E] ">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-[#FBBC04] ">
-            <Sparkles className="h-4 w-4 text-[#1E293B]" />
-          </span>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#1E293B] dark:text-white">
-                Describe a change
-              </span>
-              <span className="rounded-full border border-line bg-[#4285F4]/10 px-2 py-0.2 text-xs font-bold text-[#1E293B] dark:bg-[#4285F4]/20 dark:text-[#93C5FD]">
-                AI Architect (hi-IN · mr-IN · en-IN)
-              </span>
-            </div>
-            <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
-              Speak or type natural language to synthesize React Flow configurations on the fly
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant={isOpen ? "secondary" : "blue"}
-            onClick={() => setIsOpen(!isOpen)}
-            className="h-8 text-xs"
-          >
-            {isOpen ? "Close" : "Describe a change"}
-          </Button>
-        </div>
-      </div>
-
-      {/* Expanded Assistant Tray */}
-      {isOpen && (
-        <div className="mt-2 rounded-xl border border-line bg-[#F8FAFC] p-4 transition-all animate-in fade-in slide-in-from-top-2 dark:bg-[#0F172A] ">
-          <div className="flex flex-col gap-3">
-            {/* Input + Mic Controls */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Language Switcher */}
-              <div className="flex items-center rounded-lg border border-line bg-white p-0.5 dark:bg-[#1E293B] ">
-                <Languages className="ml-1.5 h-3.5 w-3.5 text-[#64748B] dark:text-slate-400" />
-                {SUPPORTED_LANGS.map((l) => (
-                  <button
-                    key={l.code}
-                    type="button"
-                    onClick={() => setLang(l.code)}
-                    title={l.name}
-                    className={`rounded-md px-2 py-1 text-xs font-bold transition-colors ${
-                      lang === l.code
-                        ? "bg-[#1E293B] text-white dark:bg-[#4285F4]"
-                        : "text-[#64748B] hover:text-[#1E293B] dark:text-slate-400 dark:hover:text-white"
-                    }`}
-                  >
-                    {l.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Text Input */}
-              <div className="relative min-w-[280px] flex-1">
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleExecute()}
-                  placeholder={
-                    isListening
-                      ? "Listening to speech..."
-                      : `e.g. "Add Returns, damaged items don't go to stock" (${SUPPORTED_LANGS.find((l) => l.code === lang)?.name})`
-                  }
-                  className="h-10 w-full rounded-xl border border-line bg-white pl-3 pr-10 text-xs font-medium text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#4285F4] focus:outline-none dark:bg-[#1E293B] dark:text-white dark:placeholder:text-slate-500 "
-                />
-                <button
-                  type="button"
-                  onClick={toggleListen}
-                  title={isListening ? "Stop listening" : "Speak in " + lang}
-                  className={`absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg border border-line transition-all ${
-                    isListening
-                      ? "bg-[#EA4335] text-white animate-pulse"
-                      : "bg-[#FBBC04] text-[#1E293B] hover:bg-[#F59E0B]"
-                  }`}
-                >
-                  {isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                </button>
-              </div>
-
-              <Button
-                variant="primary"
-                onClick={() => handleExecute()}
-                disabled={!query.trim() || aiStatus === "synthesizing"}
-                loading={aiStatus === "synthesizing"}
-                className="h-10 text-xs font-bold "
-              >
-                <Send className="mr-1 h-3.5 w-3.5" /> Synthesize
-              </Button>
-            </div>
-
-            {/* Quick Demo Chips */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-bold text-[#64748B] dark:text-slate-400">
-                Try saying:
-              </span>
-              {samplePrompts.map((p, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setQuery(p);
-                    handleExecute(p);
-                  }}
-                  className="rounded-lg border border-line bg-white px-2 py-0.5 text-xs font-semibold text-[#1E293B] transition hover:bg-[#FBBC04]/20 hover:border-[#1E293B] dark:bg-[#1E293B] dark:text-slate-200 dark:hover:border-[#FBBC04]"
-                >
-                  &ldquo;{p}&rdquo;
-                </button>
-              ))}
-            </div>
-
-            {/* Feedback / Synthesis Status */}
-            {feedback && (
-              <div
-                className={`flex items-start gap-2 rounded-lg border border-line p-2.5 text-xs font-semibold ${
-                  aiStatus === "error"
-                    ? "bg-[#FEE2E2] text-[#991B1B] dark:bg-[#450a0a] dark:text-rose-300 dark:border-rose-900"
-                    : "bg-[#DCFCE7] text-[#166534] dark:bg-[#052e16] dark:text-emerald-300 dark:border-emerald-900"
-                }`}
-              >
-                {aiStatus === "error" ? (
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                ) : (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                )}
-                <span>{feedback}</span>
-              </div>
-            )}
-          </div>
-        </div>
+    <section aria-label="Bolo & Build" className="mb-3">
+      <form onSubmit={build} className="devfest-card flex flex-wrap items-center gap-2 p-2">
+        <span className="px-2 text-sm font-bold">Bolo &amp; Build</span>
+        <select aria-label="Spoken language" value={lang} onChange={(e) => setLang(e.target.value)} className="h-10 rounded-lg border border-line bg-surface px-2 text-sm text-ink">
+          {LANGS.map((l) => (
+            <option key={l.code} value={l.code}>{l.name}</option>
+          ))}
+        </select>
+        <input
+          aria-label="What should this site do?"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={listening ? "Listening…" : "Say or type what you need, e.g. add returns and repair"}
+          className="h-10 min-w-[220px] flex-1 rounded-lg border border-line bg-surface px-3 text-sm text-ink"
+        />
+        <Button type="button" onClick={toggleListen} aria-label={listening ? "Stop listening" : "Speak"} title={listening ? "Stop listening" : "Speak"}>
+          {listening ? <MicOff className="h-4 w-4 text-[#C5221F]" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
+        </Button>
+        <Button type="submit" variant="primary" disabled={!query.trim()}>Build</Button>
+      </form>
+      {feedback && (
+        <p role="status" className={`mt-1 px-2 text-sm ${feedback.ok ? "text-success" : "text-danger"}`}>{feedback.text}</p>
       )}
-    </div>
+    </section>
   );
 }

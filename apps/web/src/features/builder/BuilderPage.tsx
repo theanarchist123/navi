@@ -1,11 +1,11 @@
 import "@xyflow/react/dist/style.css";
 import { Background, Controls, Handle, Position, ReactFlow, applyEdgeChanges, type Connection, type Edge, type EdgeChange, type Node, type NodeChange, type NodeProps, type ReactFlowInstance } from "@xyflow/react";
-import { ArrowLeft, Lock, LockOpen, Redo2, Sparkles, Undo2 } from "lucide-react";
+import { ArrowLeft, Lock, LockOpen, Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from "react";
 import { useNavigate } from "react-router-dom";
 import { CUSTOM_TEMPLATE_ID, type ConfigurationValidationResult, type ModuleDefinition, type SiteConfiguration, type WebsiteTemplate, type WebsiteTheme } from "@opshub/contracts";
 import { ErrorState, LoadingState } from "../../components/feedback";
-import { Badge, Button, PageHeader, Panel, SelectField, TextField } from "../../components/ui";
+import { Badge, Button, TextField } from "../../components/ui";
 import { useAsync } from "../../hooks/useAsync";
 import { toRequestError } from "../../lib/api";
 import { useSiteRuntime } from "../../runtime/context";
@@ -89,7 +89,7 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, deps: unknown[]): num
     if (!el) return;
     const scroller = (el.closest("main") as HTMLElement | null) ?? document.documentElement;
     const measure = () => {
-      if (window.innerWidth < 1280) return setHeight(null);
+      if (window.innerWidth < 768) return setHeight(null);
       const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
       const padBottom = parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
       setHeight(Math.max(480, Math.floor(scroller.clientHeight - top - padBottom)));
@@ -157,6 +157,8 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
   const config = hist.present;
   const [validation, setValidation] = useState<ConfigurationValidationResult | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [library, setLibrary] = useState(false);
+  const [fieldsOpen, setFieldsOpen] = useState(false);
   const [toAdd, setToAdd] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<"validate" | "draft" | "preview" | "publish" | null>(null);
@@ -406,24 +408,43 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
   if (registry.loading) return <LoadingState label="Loading module registry…" />;
   if (registry.error) return <ErrorState error={registry.error} onRetry={registry.reload} />;
 
+  const panelOpen = Boolean(web) || Boolean(selectedNode) || fieldsOpen;
+  const closePanel = () => {
+    setSelected(null);
+    setFieldsOpen(false);
+  };
+  const issues = validation ? [...validation.errors, ...validation.warnings] : [];
+  const history = (
+    <>
+      <Button variant="ghost" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={hist.past.length === 0} onClick={doUndo}><Undo2 className="h-4 w-4" aria-hidden /></Button>
+      <Button variant="ghost" aria-label="Redo" title="Redo (Ctrl+Y)" disabled={hist.future.length === 0} onClick={doRedo}><Redo2 className="h-4 w-4" aria-hidden /></Button>
+    </>
+  );
+  const libraryButton = (
+    <Button aria-pressed={library} onClick={() => setLibrary((v) => !v)}>Library</Button>
+  );
+
   return (
     <>
-      <PageHeader
-        title="Configuration builder"
-        subtitle={web ? `Designing a new website from “${web.templateName}”. Deploying creates a separate site; this site is not changed.` : `Active release: v${activeVersion}. Only the server decides whether a draft can be published.`}
-        actions={<Badge tone={validation === null ? "neutral" : validation.valid ? "success" : "danger"}>{validation === null ? (web ? "Website draft" : dirty ? "Unvalidated changes" : "No changes") : validation.valid ? "Valid draft" : `${validation.errors.length} error(s)`}</Badge>}
-      />
+      <p className="devfest-card p-5 text-sm md:hidden">The builder needs a larger screen. Open this page on a laptop.</p>
+      <div className="hidden md:block">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-bold tracking-tight text-ink">Configuration builder</h1>
+        <Badge tone={validation === null ? "neutral" : validation.valid ? "success" : "danger"}>{validation === null ? (web ? "Website draft" : dirty ? "Unvalidated changes" : "No changes") : validation.valid ? "Valid draft" : `${validation.errors.length} error(s)`}</Badge>
+        <p className="text-sm text-muted">{web ? `New website from “${web.templateName}”. This site is not changed.` : `Live version: v${activeVersion}`}</p>
+      </div>
       {stale && (
-        <div role="alert" className="mb-3 flex items-center justify-between rounded-ui border border-amber-300 bg-amber-50 p-3 text-sm">
+        <div role="alert" className="mb-3 flex items-center justify-between rounded-ui border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <span>The active release changed since you started editing. Reload to rebase onto the latest version (your unsaved edits will be discarded).</span>
           <Button onClick={() => window.location.reload()}>Reload</Button>
         </div>
       )}
       {web ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3 dark:bg-[#131B2E] " role="toolbar" aria-label="Website workspace">
+        <div className="devfest-card mb-3 flex flex-wrap items-center gap-2 p-2" role="toolbar" aria-label="Website workspace">
           <Button variant="ghost" onClick={exitWebsite}><ArrowLeft className="h-4 w-4" aria-hidden /> Back to site configuration</Button>
-          <span className="inline-flex items-center gap-2 border-l border-line dark:border-l-[#334155] px-3 text-xs font-bold text-[#0F172A] dark:text-white">
-            <span aria-hidden className="h-3 w-3 rounded-full border border-line dark:border-white" style={{ background: web.theme.palette.primary }} />
+          {libraryButton}
+          <span className="inline-flex items-center gap-2 px-2 text-sm font-semibold">
+            <span aria-hidden className="h-3 w-3 rounded-full border border-line" style={{ background: web.theme.palette.primary }} />
             {web.templateName}
           </span>
           {locked ? (
@@ -431,82 +452,78 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
           ) : (
             <Badge tone="yellow"><LockOpen className="mr-1 h-3 w-3" aria-hidden /> Free editing</Badge>
           )}
-          <div className="ml-auto flex items-center gap-1 border-l border-line dark:border-l-[#334155] pl-2">
-            <Button onClick={validate} loading={busy === "validate"} className="">Validate</Button>
-            <Button variant="ghost" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={hist.past.length === 0} onClick={doUndo}><Undo2 className="h-4 w-4 text-[#0F172A] dark:text-white" /></Button>
-            <Button variant="ghost" aria-label="Redo" title="Redo (Ctrl+Y)" disabled={hist.future.length === 0} onClick={doRedo}><Redo2 className="h-4 w-4 text-[#0F172A] dark:text-white" /></Button>
+          <div className="ml-auto flex items-center gap-1">
+            {history}
+            <Button onClick={validate} loading={busy === "validate"}>Validate</Button>
           </div>
         </div>
       ) : (
-      <>
-      <BoloAndBuild
-        config={config}
-        defs={defs}
-        onApplyConfig={(nextConfig) => {
-          edit(nextConfig);
-        }}
-      />
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3 dark:bg-[#131B2E] " role="toolbar" aria-label="Starter layouts">
-        <span className="inline-flex items-center gap-1.5 px-2 text-xs font-bold text-[#0F172A] dark:text-white"><Sparkles className="h-4 w-4 text-[#FBBC04]" aria-hidden /> TEMPLATES</span>
-        {PRESETS.map((p) => (
-          <Button key={p.id} title={p.description} onClick={() => runPreset(p)}>{p.name}</Button>
-        ))}
-        <div className="ml-auto flex items-center gap-1 border-l border-line dark:border-l-[#334155] pl-2">
-          <Button variant="ghost" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={hist.past.length === 0} onClick={doUndo}><Undo2 className="h-4 w-4 text-[#0F172A] dark:text-white" /></Button>
-          <Button variant="ghost" aria-label="Redo" title="Redo (Ctrl+Y)" disabled={hist.future.length === 0} onClick={doRedo}><Redo2 className="h-4 w-4 text-[#0F172A] dark:text-white" /></Button>
-        </div>
-      </div>
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white p-4 dark:bg-[#131B2E] ">
-        <SelectField label="Add module" value={toAdd} onChange={(e) => setToAdd(e.target.value)} className="w-56">
-          <option value="">Select a module…</option>
-          {available.map((d) => <option key={d.type} value={d.type}>{d.displayName}</option>)}
-        </SelectField>
-        <Button disabled={!toAdd} onClick={addSelected} variant="primary">Add</Button>
-        <div className="hidden lg:flex items-center gap-2 border-l border-line dark:border-l-[#334155] pl-3">
-          <span className="text-xs font-bold text-[#64748B] dark:text-slate-400 mr-1">Drag & Drop:</span>
-          {available.slice(0, 5).map((d) => (
-            <button
-              key={d.type}
-              type="button"
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData(MODULE_DRAG_TYPE, d.type);
-                e.dataTransfer.setData("text/plain", d.type);
-                e.dataTransfer.effectAllowed = "copy";
+        <>
+          <BoloAndBuild
+            config={config}
+            defs={defs}
+            onApplyConfig={(nextConfig) => {
+              edit(nextConfig);
+              setTimeout(() => flow.current?.fitView({ duration: 400, padding: 0.15 }), 60); // new modules must be on screen
+            }}
+          />
+          <div className="devfest-card mb-3 flex flex-wrap items-center gap-1.5 p-2 [&_button]:h-9 [&_button]:px-2.5 [&_select]:h-9 [&_select]:w-32" role="toolbar" aria-label="Builder tools">
+            <select aria-label="Add module" value={toAdd} onChange={(e) => setToAdd(e.target.value)} className="rounded-lg border border-line bg-surface px-2 text-sm text-ink">
+              <option value="">Add a module…</option>
+              {available.map((d) => <option key={d.type} value={d.type}>{d.displayName}</option>)}
+            </select>
+            <Button disabled={!toAdd} onClick={addSelected}>Add</Button>
+            <select
+              aria-label="Start from a template"
+              value=""
+              onChange={(e) => {
+                const preset = PRESETS.find((p) => p.id === e.target.value);
+                if (preset) runPreset(preset);
               }}
-              onClick={() => placeModule(d.type)}
-              title={`Drag onto canvas or click to add ${d.displayName}`}
-              className="cursor-grab active:cursor-grabbing rounded-xl border border-line bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#0F172A] transition hover:bg-[#FBBC04] dark:bg-[#1E293B] dark:text-white "
+              className="h-10 rounded-lg border border-line bg-surface px-2 text-sm text-ink"
             >
-              + {d.displayName}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button onClick={validate} loading={busy === "validate"} className="">Validate</Button>
-          <Button onClick={saveDraft} loading={busy === "draft"} disabled={!dirty} className="">Save draft</Button>
-          {dirty && <Button variant="ghost" onClick={discardDraft} loading={busy === "draft"} className="">Discard</Button>}
-          <Button onClick={preview} loading={busy === "preview"} className="">Preview</Button>
-          <Button variant="primary" onClick={() => setReviewing(true)} loading={busy === "publish"} disabled={!validation?.valid || !dirty || stale} className="">Review & publish</Button>
-        </div>
-      </div>
-      </>
+              <option value="">Templates…</option>
+              {PRESETS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            {libraryButton}
+            <Button aria-pressed={fieldsOpen} onClick={() => { setFieldsOpen((v) => !v); setSelected(null); }}>Fields</Button>
+            {history}
+            <div className="ml-auto flex flex-wrap items-center gap-1.5">
+              <Button onClick={validate} loading={busy === "validate"}>Validate</Button>
+              <Button onClick={saveDraft} loading={busy === "draft"} disabled={!dirty}>Save draft</Button>
+              {dirty && <Button variant="ghost" onClick={discardDraft} loading={busy === "draft"}>Discard</Button>}
+              <Button onClick={preview} loading={busy === "preview"}>Preview</Button>
+              <Button variant="primary" onClick={() => setReviewing(true)} loading={busy === "publish"} disabled={!validation?.valid || !dirty || stale}>Review &amp; publish</Button>
+            </div>
+          </div>
+        </>
       )}
-      <div ref={workspace} className="flex flex-col gap-4 xl:flex-row" style={fillHeight ? { height: fillHeight } : undefined}>
-        <WebsiteBuilderSidebar
-          tab={visibleSideTab}
-          onTab={(t) => { setSideTab(t); setSideQuery(""); }}
-          collapsed={sideCollapsed}
-          onCollapsed={setSideCollapsed}
-          query={sideQuery}
-          onQuery={setSideQuery}
-          showTemplates={canBuildWebsites}
-        >
+      {issues.length > 0 && (
+        <ul aria-label="Validation" className="devfest-card mb-3 flex max-h-32 flex-col gap-1.5 overflow-auto p-3 text-sm">
+          {issues.map((i, idx) => (
+            <li key={idx} className="flex items-start gap-2">
+              <Badge tone={i.severity === "error" ? "danger" : "warning"}>{i.severity}</Badge>
+              <span><span className="text-muted">[{i.stage}]</span> {i.message}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div ref={workspace} className="flex gap-3" style={{ height: fillHeight ?? 580 }}>
+        {library && (
+          <WebsiteBuilderSidebar
+            tab={visibleSideTab}
+            onTab={(t) => { setSideTab(t); setSideQuery(""); }}
+            collapsed={sideCollapsed}
+            onCollapsed={setSideCollapsed}
+            query={sideQuery}
+            onQuery={setSideQuery}
+            showTemplates={canBuildWebsites}
+          >
             {visibleSideTab === "templates" ? (
               templates.error ? (
                 <ErrorState error={templates.error} onRetry={templates.reload} />
               ) : templates.loading ? (
-                <p className="py-6 text-center text-xs text-[#697386]">Loading templates…</p>
+                <p className="py-6 text-center text-xs text-muted">Loading templates…</p>
               ) : (
                 <>
                   <TemplateGallery templates={templates.data ?? []} query={sideQuery} selectedId={web?.templateId ?? null} onSelect={openTemplate} />
@@ -516,23 +533,24 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
             ) : (
               <>
                 {!web && (
-                  <div className="mb-3 rounded-xl border border-line bg-[#FEF3C7] p-2.5 text-xs font-bold text-[#0F172A] ">
-                    Modules added here change <strong className="text-[#0F172A]">this site’s</strong> draft.
-                    <button type="button" onClick={startCustomWebsite} className="ml-1 font-bold text-[#2563EB] underline underline-offset-2">Design a custom website instead</button>
-                  </div>
+                  <p className="mb-3 rounded-lg border border-line p-2.5 text-xs">
+                    Modules added here change <strong>this site’s</strong> draft.{" "}
+                    {canBuildWebsites && <button type="button" onClick={startCustomWebsite} className="font-semibold underline">Design a custom website instead</button>}
+                  </p>
                 )}
                 <ModuleGallery defs={defs} config={config} query={sideQuery} locked={locked} onAdd={(t) => addFromGallery(t)} onUnlock={locked ? unlock : undefined} />
               </>
             )}
-        </WebsiteBuilderSidebar>
+          </WebsiteBuilderSidebar>
+        )}
         <div
-          className={`relative h-[580px] min-w-0 flex-1 rounded-2xl xl:h-full border border-line bg-[#F8FAFC] overflow-hidden dark:bg-[#0B1120] `}
+          className="relative h-full min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-surface"
           aria-label="Module graph"
           onDragOver={onCanvasDragOver}
           onDrop={onCanvasDrop}
         >
           {locked && (
-            <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-line bg-[#FBBC04] px-3 py-1 text-xs font-bold text-[#0F172A] ">
+            <span className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-line bg-[#FBBC04] px-3 py-1 text-xs font-bold text-[#0F172A]">
               <Lock className="h-3.5 w-3.5" aria-hidden /> Template structure is read-only
             </span>
           )}
@@ -541,6 +559,8 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
             edges={flowEdges}
             nodeTypes={nodeTypes}
             onNodesChange={onNodesChange}
+            onNodeClick={(_, n) => { setSelected(n.id); setFieldsOpen(false); }}
+            onPaneClick={closePanel}
             onNodeDragStart={() => setHist(checkpoint)}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
@@ -548,7 +568,7 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
             onInit={(i) => { flow.current = i; }}
             onDragOver={onCanvasDragOver}
             onDrop={onCanvasDrop}
-            defaultEdgeOptions={{ style: { stroke: "#1E293B", strokeWidth: 2 } }}
+            defaultEdgeOptions={{ style: { stroke: "#64748B", strokeWidth: 2 } }}
             fitView
             nodesDraggable={!locked}
             nodesConnectable={!locked}
@@ -556,44 +576,27 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
             deleteKeyCode={locked ? null : ["Backspace", "Delete"]}
           >
             <Background color="#94A3B8" gap={24} size={1.5} />
-            <Controls className="bg-white border border-line text-[#0F172A] rounded-xl overflow-hidden [&>button]:border-b-2 [&>button]:border-[#1E293B] [&>button]:bg-white hover:[&>button]:bg-[#FBBC04] dark:bg-[#131B2E] dark:text-white dark:[&>button]:border-[#334155] dark:[&>button]:bg-[#131B2E] dark:[&>button]:text-white dark:hover:[&>button]:bg-[#FBBC04] dark:hover:[&>button]:text-[#0F172A]" />
+            <Controls className="overflow-hidden rounded-lg border border-line text-[#0F172A]" />
           </ReactFlow>
         </div>
-        <div className="flex w-full shrink-0 flex-col gap-4 xl:h-full xl:w-[360px] xl:overflow-y-auto xl:pr-1 [&>*]:shrink-0">
-          {web && (
-            <WebsiteDeployPanel
-              templateId={web.templateId}
-              templateName={web.templateName}
-              theme={web.theme}
-              onTheme={(theme) => setWeb((w) => w && { ...w, theme })}
-              config={config}
-              onDeployed={websites.reload}
-            />
-          )}
-          <Inspector config={config} node={selectedNode} def={selectedDef} defs={defs} onEdit={edit} onRemoved={() => setSelected(null)} settingsOnly={locked} />
-          {!locked && <FieldsPanel config={config} onChange={edit} />}
-          {!web && (
-            <Panel title="Release note">
-              <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-            </Panel>
-          )}
-          <Panel title="Validation">
-            {!validation ? (
-              <p className="text-sm text-muted">Run “Validate” to check this draft with the server-side compiler.</p>
-            ) : validation.errors.length === 0 && validation.warnings.length === 0 ? (
-              <p className="text-sm text-success">No errors or warnings.</p>
-            ) : (
-              <ul className="flex flex-col gap-1.5 text-sm">
-                {[...validation.errors, ...validation.warnings].map((i, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <Badge tone={i.severity === "error" ? "danger" : "warning"}>{i.severity}</Badge>
-                    <span><span className="text-muted">[{i.stage}]</span> {i.message}</span>
-                  </li>
-                ))}
-              </ul>
+        {panelOpen && (
+          <div className="flex h-full w-80 shrink-0 flex-col gap-3 overflow-y-auto [&>*]:shrink-0">
+            {!web && <Button variant="ghost" className="self-end" onClick={closePanel}>Close settings</Button>}
+            {web && (
+              <WebsiteDeployPanel
+                templateId={web.templateId}
+                templateName={web.templateName}
+                theme={web.theme}
+                onTheme={(theme) => setWeb((w) => w && { ...w, theme })}
+                config={config}
+                onDeployed={websites.reload}
+              />
             )}
-          </Panel>
-        </div>
+            {(web || selectedNode) && <Inspector config={config} node={selectedNode} def={selectedDef} defs={defs} onEdit={edit} onRemoved={() => setSelected(null)} settingsOnly={locked} />}
+            {!locked && (web || fieldsOpen) && <FieldsPanel config={config} onChange={edit} />}
+          </div>
+        )}
+      </div>
       </div>
       {reviewing && (
         <ImpactDialog
@@ -604,7 +607,11 @@ export function BuilderPage({ activeVersion, activeConfig }: { activeVersion: nu
           busy={busy === "publish"}
           onConfirm={(confirmDestructive) => publish(confirmDestructive)}
           onClose={() => setReviewing(false)}
-        />
+        >
+          <div className="mb-3">
+            <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+          </div>
+        </ImpactDialog>
       )}
     </>
   );

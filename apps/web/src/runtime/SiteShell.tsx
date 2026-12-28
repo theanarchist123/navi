@@ -18,7 +18,6 @@ import {
   Users,
   Wrench,
   BarChart3,
-  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import { useState, useEffect, type CSSProperties, type ReactNode } from "react";
@@ -70,7 +69,6 @@ function useNav(): { main: NavEntry[]; platform: NavEntry[] } {
   });
   const platform: NavEntry[] = [];
   if (permissions.has("config:manage")) {
-    platform.push({ to: `/opshub/bolo-build`, label: "Describe a change", icon: Sparkles });
     platform.push({ to: `${basePath}/admin/builder`, label: "Configuration builder", icon: GitBranch });
     platform.push({ to: `${basePath}/admin/releases`, label: "Version history", icon: History });
   }

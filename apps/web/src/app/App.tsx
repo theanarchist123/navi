@@ -10,7 +10,7 @@ import { EmptyState } from "../components/feedback";
 const HubPage = lazy(() => import("../features/hub/HubPage").then((m) => ({ default: m.HubPage })));
 const TrustConsolePage = lazy(() => import("../features/security-console/TrustConsolePage").then((m) => ({ default: m.TrustConsolePage })));
 const NewSitePage = lazy(() => import("../features/provisioning/NewSitePage").then((m) => ({ default: m.NewSitePage })));
-const BoloBuildPage = lazy(() => import("../features/builder/BoloBuildPage").then((m) => ({ default: m.BoloBuildPage })));
+
 
 const UsersPage = lazy(() => import("../features/users/pages").then((m) => ({ default: m.UsersPage })));
 const AccountPage = lazy(() => import("../features/users/pages").then((m) => ({ default: m.AccountPage })));
@@ -28,7 +28,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<RequireAuth><HubPage /></RequireAuth>} />
-        <Route path="/opshub/bolo-build" element={<RequireAuth><BoloBuildPage /></RequireAuth>} />
+        <Route path="/opshub/bolo-build" element={<Navigate to="/" replace />} />
         <Route path="/sites/new" element={<RequireAuth><NewSitePage /></RequireAuth>} />
         <Route path="/admin/provision" element={<RequireAuth><NewSitePage /></RequireAuth>} />
         <Route path="/users" element={<RequireAuth><UsersPage /></RequireAuth>} />

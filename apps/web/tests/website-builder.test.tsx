@@ -53,13 +53,16 @@ beforeEach(() => {
   useSession.setState({ status: "authenticated", session: session(), restore: vi.fn(async () => undefined) });
 });
 
+/** The library of modules and templates opens from the toolbar. */
+const openLibrary = async () => userEvent.click(await screen.findByRole("button", { name: "Library" }));
+
 describe("website builder in the configuration builder", () => {
   const mount = () => renderInSite(<BuilderPage activeVersion={1} activeConfig={configs.central} />, { config: configs.central, permissions: ["config:manage"] });
 
   it("keeps the modules sidebar available to non-admins but hides website templates", async () => {
     useSession.setState({ session: session({ isPlatformAdmin: false }) });
     mount();
-    await screen.findByText("Configuration builder");
+    await openLibrary();
     expect(screen.getByRole("tab", { name: "Modules" })).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Templates" })).not.toBeInTheDocument();
     expect(screen.getByRole("complementary", { name: "Website builder" })).toBeInTheDocument();
@@ -71,7 +74,7 @@ describe("website builder in the configuration builder", () => {
 
   it("shows platform admins both tabs and templates on every site", async () => {
     renderInSite(<BuilderPage activeVersion={1} activeConfig={configs.service} />, { config: configs.service, permissions: ["config:manage"] });
-    await screen.findByText("Configuration builder");
+    await openLibrary();
     expect(await screen.findByRole("tab", { name: "Templates" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Modules" })).toBeInTheDocument();
     expect(await screen.findByTestId("template-ocean-breeze")).toBeInTheDocument();
@@ -81,7 +84,7 @@ describe("website builder in the configuration builder", () => {
 
   it("shows both sidebar tabs on the website-builder host site", async () => {
     mount();
-    await screen.findByText("Configuration builder");
+    await openLibrary();
     expect(await screen.findByRole("tab", { name: "Templates" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Modules" })).toBeInTheDocument();
   });
@@ -95,6 +98,7 @@ describe("website builder in the configuration builder", () => {
 
   it("loads a template read-only, then deploys it and shows a copyable URL", async () => {
     mount();
+    await openLibrary();
     await userEvent.click(await screen.findByTestId("template-ocean-breeze"));
     expect(await screen.findByText("Template structure is read-only")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Review & publish" })).not.toBeInTheDocument();
@@ -124,6 +128,7 @@ describe("website builder in the configuration builder", () => {
 
   it("validates the name and slug before deploying", async () => {
     mount();
+    await openLibrary();
     await userEvent.click(await screen.findByTestId("template-ocean-breeze"));
     await userEvent.click(within(screen.getByRole("region", { name: "Deploy website" })).getByRole("button", { name: "Deploy" }));
     expect(await screen.findByText("Enter a website name")).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ImpactRequest } from "@opshub/contracts";
 import { ErrorState, LoadingState } from "../../components/feedback";
 import { Modal } from "../../components/ui/Modal";
@@ -18,7 +18,9 @@ export function ImpactDialog({
   busy,
   onConfirm,
   onClose,
+  children,
 }: {
+  children?: ReactNode;
   siteId: string;
   request: ImpactRequest;
   title: string;
@@ -46,6 +48,7 @@ export function ImpactDialog({
         </>
       }
     >
+      {children}
       {report.loading && <LoadingState label="Working out what will change…" />}
       {report.error ? <ErrorState error={report.error} onRetry={report.reload} /> : null}
       {data && !data.valid && (
