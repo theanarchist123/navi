@@ -43,7 +43,7 @@ export function ReportsModule({ page }: ModuleProps) {
     <>
       <PageHeader
         title={page.title}
-        subtitle="Operational reports, server-side data aggregation, and verified Excel workbook generation."
+        subtitle="Stock position, with an Excel download."
         actions={
           <Button variant="primary" onClick={handleDownload} disabled={downloading}>
             <Download className="mr-1.5 h-4 w-4" aria-hidden />
@@ -52,7 +52,7 @@ export function ReportsModule({ page }: ModuleProps) {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mb-4 grid grid-cols-2 gap-3">
         <Panel title="Stock items">
           {summary.loading && <LoadingState />}
           {summary.error ? <ErrorState error={summary.error} onRetry={summary.reload} /> : null}
@@ -61,7 +61,7 @@ export function ReportsModule({ page }: ModuleProps) {
               <span className="text-3xl font-bold tracking-tight text-ink tabular-nums">
                 {summary.data.totalItems}
               </span>
-              <span className="text-xs text-muted">lines in catalog</span>
+              <span className="text-xs text-muted">items</span>
             </div>
           )}
         </Panel>
@@ -73,7 +73,7 @@ export function ReportsModule({ page }: ModuleProps) {
               <span className={`text-3xl font-bold tracking-tight tabular-nums ${summary.data.belowReorderLevel > 0 ? "text-amber-600" : "text-emerald-600"}`}>
                 {summary.data.belowReorderLevel}
               </span>
-              <span className="text-xs text-muted">below minimum reorder point</span>
+              <span className="text-xs text-muted">need reordering</span>
             </div>
           )}
         </Panel>
@@ -81,7 +81,7 @@ export function ReportsModule({ page }: ModuleProps) {
 
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">Catalog Summary Preview</h2>
+          <h2 className="text-sm font-semibold text-ink">All items</h2>
         </div>
         {inventory.loading && <LoadingState />}
         {inventory.error ? <ErrorState error={inventory.error} onRetry={inventory.reload} /> : null}

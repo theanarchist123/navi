@@ -1,7 +1,7 @@
 {
   "id": "distribution",
   "label": "Distribution",
-  "description": "Lean distribution site: inventory, requests, approvals and assignments. No returns module.",
+  "description": "For sending material out: requests, approval and issuing. No returns.",
   "template": {
     "schemaVersion": 2,
     "theme": {

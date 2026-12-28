@@ -1,22 +1,9 @@
-import {
-  Boxes,
-  ClipboardCheck,
-  ClipboardList,
-  Command,
-  DatabaseBackup,
-  Layers,
-  LogOut,
-  PackageCheck,
-  Plus,
-  Radio,
-  Search,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ChevronRight, DatabaseBackup, Plus, Search } from "lucide-react";
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { EmptyState, ErrorState, LoadingState, OfflineBanner } from "../../components/feedback";
-import { Badge, Button, Panel, ThemeToggle } from "../../components/ui";
+import { AccountMenu } from "../../components/AccountMenu";
+import { Badge, Button, PageHeader, Panel } from "../../components/ui";
 import { CommandPalette } from "../../components/palette/CommandPalette";
 import { BarcodeScannerModal } from "../../components/barcode/BarcodeScannerModal";
 import { saveBlob, toRequestError } from "../../lib/api";
@@ -43,10 +30,7 @@ function BackupPanel() {
   return (
     <div className="mt-8">
       <Panel title="Hub administration">
-        <p className="mb-3 text-sm text-muted">
-          Streams a live <code>pg_dump</code> (custom format) of the whole database. Restore it with{" "}
-          <code>scripts/restore.sh</code>. Each download is audited.
-        </p>
+        <p className="mb-3 text-sm text-muted">Download a copy of the whole database for safe keeping. Each download is recorded.</p>
         <Button onClick={download} loading={busy}>
           {!busy && <DatabaseBackup className="h-4 w-4 mr-1.5" aria-hidden />} Download Production Backup
         </Button>
@@ -56,15 +40,14 @@ function BackupPanel() {
 }
 
 export function HubPage() {
-  const { session, logout } = useSession();
-  const navigate = useNavigate();
+  const { session } = useSession();
   const sites = useAsync(() => sitesApi.list(), []);
   const overview = useAsync(() => opsApi.hubOverview(), []);
   const lastSlug = getLastSite();
-  const last = sites.data?.find((s) => s.slug === lastSlug);
 
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const isAdmin = session?.user.isPlatformAdmin;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -77,323 +60,84 @@ export function HubPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const stats = new Map(overview.data?.sites.map((s) => [s.slug, s]));
+  const problems = (slug: string) => {
+    const s = stats.get(slug);
+    if (!s) return [];
+    return [
+      { n: s.overdueApprovals ?? 0, text: "overdue", tone: "danger" as const },
+      { n: s.pendingApprovals, text: "to approve", tone: "warning" as const },
+      { n: s.lowStock ?? 0, text: "low stock", tone: "warning" as const },
+      { n: s.openRepairs ?? 0, text: "in repair", tone: "info" as const },
+    ].filter((p) => p.n > 0);
+  };
+
   return (
-    <div className="flex min-h-full flex-col industrial-dot-grid text-[#0F172A] dark:text-[#F8FAFC]">
+    <div className="flex min-h-full flex-col bg-bg text-ink">
       <OfflineBanner />
-      {/* DevFest Playful Top Command Header */}
-      <header className="flex h-16 items-center justify-between border-b border-line bg-white px-6 dark:bg-[#131B2E]">
-        <div className="flex items-center gap-3">
-          <img
-            src="/navi-logo.png"
-            alt="NAVI"
-            className="h-9 w-auto object-contain rounded-md border border-line "
-          />
-          <div className="flex items-center gap-2.5">
-            <span className="text-lg font-bold text-[#0F172A] dark:text-white">
-              NAVI Command
-            </span>
-            <span className="rounded-full border border-line bg-[#FBBC04] px-2.5 py-0.5 text-xs font-bold text-[#0F172A] ">
-              ALL SITES
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setIsPaletteOpen(true)}
-            className="flex items-center gap-2 h-8 rounded-full border border-line bg-slate-100 px-3 text-xs font-bold text-slate-700 hover:bg-[#FBBC04] hover:text-[#0F172A] transition dark:bg-[#1E293B] dark:text-slate-300"
-          >
-            <Search className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Command</span>
-            <kbd className="rounded border border-slate-300 bg-white px-1 text-xs font-bold dark:bg-slate-900">
-              ⌘K
-            </kbd>
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-4">
+        <img src="/navi-logo.png" alt="" className="h-8 w-8 rounded-md object-contain" />
+        <span className="text-lg font-bold">NAVI</span>
+        <div className="ml-auto flex items-center gap-2">
+          <button type="button" onClick={() => setIsPaletteOpen(true)} aria-label="Search" title="Search (Ctrl K)" className="inline-flex h-9 items-center gap-2 rounded-lg border border-line px-2.5 text-sm text-muted hover:text-ink">
+            <Search className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">Search</span>
           </button>
-
-          <ThemeToggle />
-
-          <Link
-            to="/opshub/bolo-build"
-            className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-[#4285F4] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#3367D6]"
-            title="AI-Powered Operational Configuration Studio"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[#FBBC04] fill-[#FBBC04]" aria-hidden /> DESCRIBE A CHANGE
-          </Link>
-
-          {session?.user.isPlatformAdmin && (
-            <Link
-              to="/sites/new"
-              className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-[#FBBC04] px-3.5 py-1.5 text-xs font-bold text-[#0F172A] hover:bg-[#F59E0B]"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden /> +NEW SITE
-            </Link>
-          )}
-          {session?.user.isPlatformAdmin && (
-            <Link
-              to="/trust"
-              className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0F172A] hover:bg-slate-50 dark:bg-[#1E293B] dark:text-white"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#34A853]" aria-hidden /> SECURITY CHECKS
-            </Link>
-          )}
-          <span className="hidden text-xs font-bold text-slate-600 sm:inline dark:text-slate-300">{session?.user.displayName}</span>
-          {session?.user.isPlatformAdmin && (
-            <Link to="/users" className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0F172A] hover:bg-slate-50 dark:bg-[#1E293B] dark:text-white">Users</Link>
-          )}
-          <Link to="/account" className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0F172A] hover:bg-slate-50 dark:bg-[#1E293B] dark:text-white">My account</Link>
-
-          <button
-            onClick={async () => {
-              await logout();
-              navigate("/login");
-            }}
-            className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-[#EA4335] px-3 py-1.5 text-xs font-bold text-white hover:bg-red-600"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden /> EXIT
-          </button>
+          <AccountMenu />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl p-6 sm:p-8">
-        {/* Banner Section */}
-        <div className="devfest-card mb-8 p-6 flex flex-wrap items-center justify-between gap-4 dark:bg-[#131B2E] ">
-          <div>
-            <div className="mb-1.5 inline-flex items-center gap-2 rounded-full bg-[#3B82F6]/15 px-3 py-1 text-xs font-bold text-[#2563EB] dark:bg-[#3B82F6]/25 dark:text-[#93C5FD]">
-              <span className="h-2 w-2 rounded-full bg-[#2563EB] dark:bg-[#60A5FA]" />
-              ALL YOUR SITES
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-              Operations overview
-            </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              Real-time synchronization across Central Stores, Service Centre, and Distribution sites.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 rounded-full border border-line bg-[#34A853]/15 px-3 py-1.5 text-xs font-bold text-[#0F172A] dark:bg-[#34A853]/20 dark:text-white">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#34A853] animate-pulse" />
-            SYSTEM STATUS: <span className="font-bold text-[#34A853]">ONLINE</span>
-          </div>
-        </div>
+      <main className="mx-auto w-full max-w-4xl p-4 pb-12 sm:p-6">
+        <PageHeader
+          title="Your sites"
+          actions={
+            isAdmin && (
+              <Link to="/sites/new" className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#0F172A] bg-[#FBBC04] px-4 text-sm font-semibold text-[#0F172A] shadow-[2px_2px_0px_#0F172A] hover:bg-[#F59E0B]">
+                <Plus className="h-4 w-4" aria-hidden /> New site
+              </Link>
+            )
+          }
+        />
 
-        {/* Cross-site Overview Section */}
-        {overview.loading && !overview.data && <LoadingState label="Loading your sites…" />}
-        {overview.error ? (
-          <div className="mb-6">
-            <ErrorState error={overview.error} onRetry={overview.reload} />
-          </div>
-        ) : null}
-        {overview.data && (
-          <section className="mb-8" aria-labelledby="hub-kpi-heading">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-              <h2 id="hub-kpi-heading" className="text-sm font-bold text-ink">
-                // ACROSS ALL SITES
-              </h2>
-              <span className="text-xs text-muted">LIVE FROM THE DATABASE</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <KpiTile
-                icon={Layers}
-                label="Active sites"
-                value={overview.data.totals.sites}
-                tone="blue"
-              />
-              <KpiTile
-                icon={ClipboardList}
-                label="Pending requests"
-                value={overview.data.totals.pendingRequests}
-                tone="yellow"
-              />
-              <KpiTile
-                icon={ClipboardCheck}
-                label="Awaiting approval"
-                value={overview.data.totals.pendingApprovals}
-                tone="red"
-              />
-              <KpiTile
-                icon={Boxes}
-                label="Stock lines"
-                value={overview.data.totals.inventoryItems}
-                tone="green"
-              />
-              <KpiTile
-                icon={Boxes}
-                label="Units on hand"
-                value={overview.data.totals.stockUnits}
-                tone="blue"
-              />
-              <KpiTile
-                icon={PackageCheck}
-                label="Assignments"
-                value={overview.data.totals.outstandingAssignments}
-                tone="yellow"
-              />
-            </div>
-
-            {overview.data.sites.length > 0 && (
-              <div className="devfest-card mt-6 overflow-x-auto dark:bg-[#131B2E] ">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-line bg-slate-100 text-xs font-bold text-[#0F172A] dark:bg-[#1E293B] dark:text-white">
-                    <tr>
-                      <th className="px-4 py-3">Site / Unit</th>
-                      <th className="px-4 py-3 text-right">Requests</th>
-                      <th className="px-4 py-3 text-right">Approvals</th>
-                      <th className="px-4 py-3 text-right">Stock Lines</th>
-                      <th className="px-4 py-3 text-right">Assignments</th>
-                      <th className="px-4 py-3 text-right">Overdue</th>
-                      <th className="px-4 py-3 text-right">Low stock</th>
-                      <th className="px-4 py-3 text-right">Open repairs</th>
-                      <th className="px-4 py-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y border-[#E2E8F0] dark:divide-slate-800">
-                    {overview.data.sites.map((s) => (
-                      <tr key={s.siteId} className="hover:bg-blue-50/60 dark:hover:bg-blue-950/40 transition-colors">
-                        <td className="px-4 py-3 font-medium text-[#0F172A] dark:text-white">
-                          <Link to={`/s/${s.slug}`} className="text-sm font-bold text-[#0F172A] dark:text-white hover:text-[#2563EB] dark:hover:text-[#60A5FA]">
-                            {s.name}
-                          </Link>
-                          <span className="block text-xs text-slate-500 dark:text-slate-400">NODE: /{s.slug}</span>
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums font-bold text-slate-700 dark:text-slate-300">{s.pendingRequests}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-[#EA4335] font-bold">{s.pendingApprovals}</td>
-                        <td className="px-4 py-3 text-right tabular-nums font-bold text-slate-700 dark:text-slate-300">{s.inventoryItems}</td>
-                        <td className="px-4 py-3 text-right tabular-nums font-bold text-slate-700 dark:text-slate-300">{s.outstandingAssignments}</td>
-                        <td className={`px-4 py-3 text-right tabular-nums font-bold ${s.overdueApprovals ? "text-[#EA4335]" : "text-slate-700 dark:text-slate-300"}`}>{s.overdueApprovals ?? 0}</td>
-                        <td className={`px-4 py-3 text-right tabular-nums font-bold ${s.lowStock ? "text-[#EA4335]" : "text-slate-700 dark:text-slate-300"}`}>{s.lowStock ?? 0}</td>
-                        <td className="px-4 py-3 text-right tabular-nums font-bold text-slate-700 dark:text-slate-300">{s.openRepairs ?? 0}</td>
-                        <td className="px-4 py-3 text-right">
-                          <Link
-                            to={`/s/${s.slug}`}
-                            className="devfest-btn inline-block rounded-full bg-[#FBBC04] px-3 py-1 text-xs font-bold text-[#0F172A] hover:bg-[#F59E0B]"
-                          >
-                            CONNECT →
-                          </Link>
-                        </td>
-                      </tr>
+        {sites.loading && !sites.data && <LoadingState label="Loading your sites…" />}
+        {sites.error ? <ErrorState error={sites.error} onRetry={sites.reload} /> : null}
+        {overview.error ? <ErrorState error={overview.error} onRetry={overview.reload} /> : null}
+        {sites.data && sites.data.length === 0 && (
+          <EmptyState
+            title={isAdmin ? "No sites yet" : "No sites assigned"}
+            hint={isAdmin ? "Use “New site” above to create your first site." : "Ask a platform administrator to add you to a site."}
+          />
+        )}
+        {sites.data && sites.data.length > 0 && (
+          <ul className="devfest-card divide-y divide-line overflow-hidden" aria-label="Sites">
+            {sites.data.map((s) => (
+              <li key={s.id}>
+                <Link to={`/s/${s.slug}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base font-bold">{s.name}</p>
+                    <p className="text-xs text-muted">
+                      {stats.has(s.slug) ? `${stats.get(s.slug)!.inventoryItems} stock items · ${stats.get(s.slug)!.pendingRequests} open requests` : s.slug}
+                      {s.slug === lastSlug ? " · last opened" : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {problems(s.slug).map((p) => (
+                      <Badge key={p.text} tone={p.tone}>{p.n} {p.text}</Badge>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+                    {stats.has(s.slug) && problems(s.slug).length === 0 && <Badge tone="success">All clear</Badge>}
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
 
-        {last && (
-          <Link to={`/s/${last.slug}`} className="devfest-card mb-6 flex items-center justify-between p-4 text-xs font-bold text-[#0F172A] transition hover:bg-yellow-50 dark:bg-[#131B2E] dark:text-white dark:hover:bg-yellow-950/20">
-            <span className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full bg-[#FBBC04] border border-line " />
-              RESUME WORKSPACE: <strong className="font-bold text-[#2563EB] dark:text-[#60A5FA]">{last.name}</strong>
-            </span>
-            <span aria-hidden className="text-[#0F172A] font-bold dark:text-white">ENTER NODE WORKSPACE →</span>
-          </Link>
-        )}
-
-        {/* Sites List Section */}
-        <section aria-labelledby="sites-heading">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-            <h2 id="sites-heading" className="text-sm font-bold text-ink">
-              // DEPLOYED SITES ({sites.data?.length ?? 0})
-            </h2>
-            <span className="text-xs text-muted">EACH SITE'S DATA IS SEPARATE</span>
-          </div>
-          {sites.loading && <LoadingState />}
-          {sites.error ? <ErrorState error={sites.error} onRetry={sites.reload} /> : null}
-          {sites.data && sites.data.length === 0 && (
-            <EmptyState
-              title={session?.user.isPlatformAdmin ? "No sites yet" : "No sites assigned"}
-              hint={session?.user.isPlatformAdmin ? "Use '+NEW SITE' above to create your first site." : "Ask a platform administrator to add you to a site."}
-            />
-          )}
-          {sites.data && sites.data.length > 0 && (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {sites.data.map((s, idx) => {
-                const accentBorder = [
-                  "border-t-8 border-t-[#4285F4]",
-                  "border-t-8 border-t-[#EA4335]",
-                  "border-t-8 border-t-[#FBBC04]",
-                  "border-t-8 border-t-[#34A853]",
-                ][idx % 4];
-                return (
-                  <li
-                    key={s.id}
-                    className={`devfest-card group flex flex-col justify-between p-5 ${accentBorder} dark:bg-[#131B2E] `}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <h3 className="text-lg font-bold text-[#0F172A] dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors">{s.name}</h3>
-                        <Badge tone="yellow">v{s.activeReleaseVersion ?? "1"}</Badge>
-                      </div>
-                      <div className="mt-3 grid gap-1.5 text-xs">
-                        <p className="text-slate-500 dark:text-slate-400">
-                          NODE: <span className="font-bold text-[#0F172A] dark:text-white">/{s.slug}</span>
-                        </p>
-                        <p className="text-slate-500 dark:text-slate-400">
-                          SHELL: <span className="font-bold text-[#2563EB] dark:text-[#60A5FA] ">{s.shell}</span>
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-5 pt-3 border-t border-slate-100 ">
-                      <Link
-                        to={`/s/${s.slug}`}
-                        className="devfest-btn block w-full rounded-full bg-[#3B82F6] py-2 text-center text-xs font-bold text-white hover:bg-[#2563EB] active:scale-[0.99]"
-                      >
-                        ENTER WORKSPACE →
-                      </Link>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        {/* Platform Admin Backup (Feature 10) */}
-        {session?.user.isPlatformAdmin && <BackupPanel />}
+        {isAdmin && <BackupPanel />}
       </main>
 
-      {/* Global Command Center Modals */}
-      <CommandPalette
-        isOpen={isPaletteOpen}
-        onClose={() => setIsPaletteOpen(false)}
-        onOpenScanner={() => setIsScannerOpen(true)}
-      />
-      <BarcodeScannerModal
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-      />
-    </div>
-  );
-}
-
-function KpiTile({
-  icon: Icon,
-  label,
-  value,
-  tone = "blue",
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-  tone?: "blue" | "red" | "yellow" | "green";
-}) {
-  const iconColor = {
-    blue: "bg-[#4285F4]/15 text-[#2563EB] border-[#4285F4]",
-    red: "bg-[#EA4335]/15 text-[#EA4335] border-[#EA4335]",
-    yellow: "bg-[#FBBC04]/20 text-[#D97706] border-[#FBBC04]",
-    green: "bg-[#34A853]/15 text-[#34A853] border-[#34A853]",
-  }[tone];
-
-  return (
-    <div className="devfest-card p-4 transition dark:bg-[#131B2E] ">
-      <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
-        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{label}</span>
-        <div className={`flex h-6 w-6 items-center justify-center rounded-full border ${iconColor}`}>
-          <Icon className="h-3.5 w-3.5" />
-        </div>
-      </div>
-      <p className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums dark:text-white">
-        {Number(value).toLocaleString()}
-      </p>
+      <CommandPalette isOpen={isPaletteOpen} onClose={() => setIsPaletteOpen(false)} onOpenScanner={() => setIsScannerOpen(true)} />
+      <BarcodeScannerModal isOpen={isScannerOpen} onClose={() => setIsScannerOpen(false)} />
     </div>
   );
 }

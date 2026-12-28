@@ -72,7 +72,7 @@ function useNav(): { main: NavEntry[]; platform: NavEntry[] } {
   if (permissions.has("config:manage")) {
     platform.push({ to: `/opshub/bolo-build`, label: "Describe a change", icon: Sparkles });
     platform.push({ to: `${basePath}/admin/builder`, label: "Configuration builder", icon: GitBranch });
-    platform.push({ to: `${basePath}/admin/releases`, label: "Releases", icon: History });
+    platform.push({ to: `${basePath}/admin/releases`, label: "Version history", icon: History });
   }
   return { main, platform };
 }

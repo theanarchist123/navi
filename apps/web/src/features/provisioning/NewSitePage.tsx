@@ -34,10 +34,10 @@ export function NewSitePage() {
     );
   }
   return (
-    <main className="mx-auto w-full max-w-3xl p-6">
-      <Link to="/" className="text-xs text-muted hover:underline">← Sites</Link>
-      <h1 className="mt-1 text-lg font-semibold">Create a new site</h1>
-      <p className="mb-4 mt-0.5 text-sm text-muted">One save creates the site, its first release, access and (optionally) demo stock. If any step fails, nothing is kept.</p>
+    <main className="mx-auto h-full w-full max-w-3xl overflow-auto p-4 text-ink sm:p-6">
+      <Link to="/" className="text-sm font-semibold underline">Back to all sites</Link>
+      <h1 className="mt-3 text-2xl font-bold tracking-tight">Create a new site</h1>
+      <p className="mb-4 mt-1 text-sm text-muted">Pick a starting point. You can add or remove screens later. If anything fails, no site is created.</p>
       {started ? <ProgressView job={started} onRestart={() => setStarted(null)} /> : <CreateForm onStarted={(jobId, request) => setStarted({ jobId, request })} />}
     </main>
   );
@@ -91,12 +91,12 @@ function CreateForm({ onStarted }: { onStarted: (jobId: string, request: Provisi
           <TextField label="Additional administrator (optional)" type="email" hint="Must already have an account. You are added automatically." error={errors.adminEmail?.message} {...form.register("adminEmail")} />
         </div>
       </Panel>
-      <Panel title="Preset">
+      <Panel title="Starting point">
         {presets.loading && <LoadingState />}
         {presets.error ? <ErrorState error={presets.error} onRetry={presets.reload} /> : null}
         {presets.data && (
           <fieldset className="grid gap-2 sm:grid-cols-3">
-            <legend className="sr-only">Choose a preset</legend>
+            <legend className="sr-only">Choose a starting point</legend>
             {presets.data.map((p) => (
               <label key={p.id} className={`flex cursor-pointer flex-col gap-1 rounded-ui border p-3 text-sm ${chosen === p.id ? "border-accent ring-2 ring-accent/30" : "border-line"}`}>
                 <span className="flex items-center gap-2">
@@ -104,7 +104,7 @@ function CreateForm({ onStarted }: { onStarted: (jobId: string, request: Provisi
                   <span className="font-medium">{p.label}</span>
                 </span>
                 <span className="text-xs text-muted">{p.description}</span>
-                <span className="text-xs text-muted">{p.shell} shell · {p.modules.join(", ")}</span>
+                <span className="text-xs text-muted">Screens: {p.modules.join(", ")}</span>
               </label>
             ))}
           </fieldset>
@@ -128,10 +128,10 @@ const iconTone = { info: "text-muted", success: "text-success", error: "text-dan
 function LogLine({ e }: { e: ProvisioningEvent }) {
   const Icon = icon[e.level];
   return (
-    <li className="flex items-start gap-2 py-1.5 text-sm text-xs">
+    <li className="flex items-start gap-2 py-1.5 text-sm">
       <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${iconTone[e.level]}`} aria-hidden />
       <span className="sr-only">{e.level}: </span>
-      <span className={e.level === "error" ? "text-danger" : "text-secondary"}>{e.message}</span>
+      <span className={e.level === "error" ? "text-danger" : "text-ink"}>{e.message}</span>
     </li>
   );
 }
@@ -164,20 +164,20 @@ function ProgressView({ job, onRestart }: { job: { jobId: string; request: Provi
 
   return (
     <Panel
-      title={`CREATING “${job.request.name.toUpperCase()}”`}
-      actions={<Badge tone={view.status === "succeeded" ? "success" : view.status === "failed" ? "danger" : "yellow"}>{view.status === "running" ? "RUNNING" : view.status === "succeeded" ? "DONE" : "FAILED"}</Badge>}
+      title={`Creating “${job.request.name}”`}
+      actions={<Badge tone={view.status === "succeeded" ? "success" : view.status === "failed" ? "danger" : "yellow"}>{view.status === "running" ? "Running" : view.status === "succeeded" ? "Done" : "Failed"}</Badge>}
     >
-      <ol aria-label="Provisioning log" aria-live="polite" className="divide-y divide-border rounded border border-border bg-[#111313] p-3 ">
+      <ol aria-label="Provisioning log" aria-live="polite" className="divide-y divide-line rounded-lg border border-line p-3">
         {view.events.map((e) => <LogLine key={e.seq} e={e} />)}
       </ol>
       {view.status === "running" && view.events.length === 0 && <LoadingState label="Starting…" />}
       {view.transport === "polling" && view.status === "running" && <p className="mt-2 text-xs text-muted ">Live stream unavailable; updating every second.</p>}
       {view.status === "succeeded" && (
         <div className="mt-4 flex items-center justify-between rounded-ui border border-border bg-surface p-3">
-          <p className="text-sm font-medium text-primary">“{job.request.name}” is ready.</p>
+          <p className="text-sm font-medium text-ink">“{job.request.name}” is ready.</p>
           <div className="flex gap-2">
-            <Link to="/" className="inline-flex h-9 items-center rounded-[2px] border border-border bg-[#111313] px-3 text-xs font-semibold text-primary hover:bg-[#1f2321]">Back to hub</Link>
-            <Link to={`/s/${job.request.slug}`} className="inline-flex h-9 items-center rounded-[2px] bg-[#FFE500] px-3 text-xs font-semibold text-black shadow-sm hover:bg-[#E8D000]">Open site</Link>
+            <Link to="/" className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-semibold text-ink">All sites</Link>
+            <Link to={`/s/${job.request.slug}`} className="inline-flex h-9 items-center rounded-lg bg-[#FBBC04] px-3 text-sm font-semibold text-[#0F172A] hover:bg-[#F59E0B]">Open site</Link>
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, Moon, Sun, User, Users } from "lucide-react";
+import { LogOut, Moon, ShieldCheck, Sun, User, Users } from "lucide-react";
 import { useSession } from "../stores/session";
 import { useThemeStore } from "../stores/theme";
 
@@ -48,7 +48,10 @@ export function AccountMenu({ role }: { role?: string }) {
           <div className="pt-1">
             <Link to="/account" className={item} onClick={() => setOpen(false)}><User className="h-4 w-4" aria-hidden /> My account</Link>
             {session?.user.isPlatformAdmin && (
-              <Link to="/users" className={item} onClick={() => setOpen(false)}><Users className="h-4 w-4" aria-hidden /> Users</Link>
+              <>
+                <Link to="/users" className={item} onClick={() => setOpen(false)}><Users className="h-4 w-4" aria-hidden /> Users</Link>
+                <Link to="/trust" className={item} onClick={() => setOpen(false)}><ShieldCheck className="h-4 w-4" aria-hidden /> Security checks</Link>
+              </>
             )}
             <button type="button" className={item} onClick={toggleTheme}>
               {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />} {dark ? "Light mode" : "Dark mode"}

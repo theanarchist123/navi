@@ -1,7 +1,7 @@
 {
   "id": "stores",
   "label": "Stores and inventory",
-  "description": "Central stores with approvals, assignments and a configurable item price field.",
+  "description": "For a central store: stock levels, item price and Excel reports.",
   "template": {
     "schemaVersion": 2,
     "theme": {

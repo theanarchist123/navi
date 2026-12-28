@@ -52,7 +52,7 @@ function ProofRow({ definition, result, running, onRun }: { definition: ProofLis
           <summary className="cursor-pointer text-muted hover:text-primary">
             Evidence · ran {result.ranAt ? formatDateTime(result.ranAt) : ""} · {result.durationMs} ms
           </summary>
-          <ul className="mt-2 divide-y divide-border rounded border border-border bg-[#111313] ">
+          <ul className="mt-2 divide-y divide-border rounded-lg border border-line">
             {result.cells.map((c) => (
               <li key={c.label} className="flex justify-between gap-3 px-3 py-1.5 text-xs">
                 <span className={c.ok ? "text-success font-medium" : "text-danger font-medium"}>{c.ok ? "✓" : "✗"} {c.label}</span>
@@ -61,9 +61,9 @@ function ProofRow({ definition, result, running, onRun }: { definition: ProofLis
             ))}
           </ul>
           {Object.keys(result.evidence).length > 0 && (
-            <dl className="mt-2 rounded border border-border bg-[#0d0f0e] p-2.5 text-xs grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-muted">
+            <dl className="mt-2 rounded border border-border p-2.5 text-xs grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-muted">
               {Object.entries(result.evidence).map(([k, v]) => (
-                <div key={k} className="contents"><dt className="text-secondary">{k}</dt><dd className="text-primary truncate">{String(v)}</dd></div>
+                <div key={k} className="contents"><dt>{k}</dt><dd className="truncate text-ink">{String(v)}</dd></div>
               ))}
             </dl>
           )}
@@ -122,62 +122,39 @@ export function TrustConsolePage() {
   const passing = rows.reduce((n, r) => n + r.result.cells.filter((c) => c.ok).length, 0);
 
   return (
-    <div className="min-h-full industrial-dot-grid p-6 text-[#0F172A] dark:text-white">
-      <main className="mx-auto w-full max-w-5xl">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="devfest-btn inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#0F172A] hover:bg-slate-100 transition dark:bg-[#1E293B] dark:text-white dark:hover:bg-slate-800 ">
-            ← RETURN TO HUB
-          </Link>
+    <div className="min-h-full overflow-auto bg-bg p-4 text-ink sm:p-6">
+      <main className="mx-auto w-full max-w-4xl">
+        <div className="mb-3 flex items-center justify-between">
+          <Link to="/" className="text-sm font-semibold underline">Back to all sites</Link>
           <ThemeToggle />
         </div>
-        <div className="devfest-card mt-4 mb-6 p-6 flex flex-wrap items-center justify-between gap-4 dark:bg-[#131B2E]">
-          <div>
-            <div className="mb-1.5 inline-flex items-center gap-2 rounded-full bg-[#34A853]/15 px-3 py-1 text-xs font-bold text-[#34A853]">
-              <span className="h-2 w-2 rounded-full bg-[#34A853]" />
-              SECURITY VERIFICATION ENGINE
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-              Security &amp; Trust Verification Console
-            </h1>
-            <p className="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">
-              Direct operational verification suite. Proofs execute live against Postgres isolation policies and active schemas.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 rounded-full border border-line bg-[#34A853]/15 px-3.5 py-1.5 text-xs font-bold text-[#0F172A] dark:text-white ">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#34A853] animate-pulse" />
-            STATUS: <span className="text-[#34A853] font-bold">ACTIVE</span>
-          </div>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight">Security checks</h1>
+        <p className="mt-1 text-sm text-muted">Run live tests that show each site’s data stays private and stock figures add up.</p>
       {proofs.loading && !proofs.data && <LoadingState />}
       {proofs.error ? <ErrorState error={proofs.error} onRetry={proofs.reload} /> : null}
       {proofs.data && (
         <>
           <div className="mt-4">
             <Panel title="Environment">
-              <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs ">
-                <div className="rounded border border-border bg-[#111313] p-2.5">
-                  <dt className="text-muted text-xs">Runtime Mode</dt>
-                  <dd className="mt-1 text-sm font-semibold text-primary">{proofs.data.environment.nodeEnv}</dd>
-                </div>
-                <div className="rounded border border-border bg-[#111313] p-2.5">
-                  <dt className="text-muted text-xs">Database Engine</dt>
-                  <dd className="mt-1 text-sm font-semibold text-primary">{proofs.data.environment.database}</dd>
-                </div>
-                <div className="rounded border border-border bg-[#111313] p-2.5">
-                  <dt className="text-muted text-xs">Connected Role</dt>
-                  <dd className="mt-1 text-sm font-semibold text-[#FFE500]">{proofs.data.environment.databaseRole}</dd>
-                </div>
-                <div className="rounded border border-border bg-[#111313] p-2.5">
-                  <dt className="text-muted text-xs">Reserved Lab Site</dt>
-                  <dd className="mt-1 text-sm font-semibold text-primary">{proofs.data.environment.labSite}</dd>
-                </div>
+              <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {[
+                  ["Running as", proofs.data.environment.nodeEnv],
+                  ["Database", proofs.data.environment.database],
+                  ["Database role", proofs.data.environment.databaseRole],
+                  ["Test site", proofs.data.environment.labSite],
+                ].map(([k, v]) => (
+                  <div key={k} className="min-w-0 rounded-lg border border-line p-2.5">
+                    <dt className="text-xs text-muted">{k}</dt>
+                    <dd className="mt-1 break-words text-sm font-semibold">{v}</dd>
+                  </div>
+                ))}
               </dl>
               <p className="mt-3 text-xs text-muted ">{proofs.data.environment.note}</p>
             </Panel>
           </div>
           <div className="mt-4">
             <Panel
-              title={total > 0 ? `LIVE PROOFS · ${passing} OF ${total} CHECKS PASSING` : "LIVE PROOFS"}
+              title={total > 0 ? `Live checks · ${passing} of ${total} checks passing` : "Live checks"}
               actions={<Button variant="primary" onClick={runAll} loading={running.size > 0} className="">Run all proofs</Button>}
             >
               {failure && <p role="alert" className="mb-2 rounded border border-danger/40 bg-danger/10 p-2 text-xs text-danger">{failure}</p>}
@@ -192,18 +169,18 @@ export function TrustConsolePage() {
       )}
       {checks.data && (
         <div className="mt-4">
-          <Panel title={checks.data.generatedAt ? `RECORDED TEST SUITE · LAST ${formatDateTime(checks.data.generatedAt)}` : "RECORDED TEST-SUITE RUNS"}>
-            <p className="mb-3 text-xs text-muted ">Automated CI test suite results verified on the host API instance.</p>
+          <Panel title={checks.data.generatedAt ? `Automated tests · last run ${formatDateTime(checks.data.generatedAt)}` : "Automated tests"}>
+            <p className="mb-3 text-xs text-muted ">Results recorded the last time the test suite ran on this server.</p>
             <ul className="divide-y divide-border">
               {checks.data.checks.map((c) => (
                 <li key={c.id} className="flex items-start justify-between gap-3 py-2.5">
                   <div>
-                    <p className="text-sm font-medium text-primary">{c.label}</p>
+                    <p className="text-sm font-medium text-ink">{c.label}</p>
                     {c.detail && <p className="text-xs text-muted ">{c.detail}</p>}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Badge>{c.environment === "test" ? "TEST ENV" : "PROD"}</Badge>
-                    <Badge tone={tone[c.status]}>{label[c.status].toUpperCase()}</Badge>
+                    <Badge>{c.environment === "test" ? "Test" : "Live"}</Badge>
+                    <Badge tone={tone[c.status]}>{label[c.status]}</Badge>
                   </div>
                 </li>
               ))}
@@ -230,7 +207,7 @@ export function TrustConsolePage() {
                 <Badge tone={tone[isolation.data.passed ? "passed" : "failed"]}>{label[isolation.data.passed ? "passed" : "failed"]}</Badge>
                 <span className="text-sm font-medium">{isolation.data.detail}</span>
               </div>
-              <p className="mt-1 text-xs text-muted">Proves that the active platform user is strictly blocked from resolving tenant access or querying unauthorized site data.</p>
+              <p className="mt-1 text-xs text-muted">Confirms you cannot read a site you have no access to.</p>
             </div>
           ) : null}
         </Panel>
@@ -239,7 +216,7 @@ export function TrustConsolePage() {
       {/* Inventory Integrity Invariant Panel */}
       <div className="mt-4">
         <Panel
-          title="Inventory Integrity Live Invariant"
+          title="Stock figures add up"
           actions={
             <Button onClick={() => setInvTrigger((i) => i + 1)} loading={inventory.loading} aria-label="Run inventory check">
               Run inventory check
@@ -254,7 +231,7 @@ export function TrustConsolePage() {
                 <Badge tone={tone[inventory.data.passed ? "passed" : "failed"]}>{label[inventory.data.passed ? "passed" : "failed"]}</Badge>
                 <span className="text-sm font-medium">{inventory.data.detail}</span>
               </div>
-              <p className="mt-1 text-xs text-muted">Verifies zero negative onHand levels, zero ledger sum mismatches, and zero duplicate ledger entries.</p>
+              <p className="mt-1 text-xs text-muted">Confirms no stock is negative, the history matches the totals, and nothing is counted twice.</p>
             </div>
           ) : null}
         </Panel>
@@ -263,7 +240,7 @@ export function TrustConsolePage() {
       {/* Audit Activity Stream */}
       {audit.data && audit.data.length > 0 && (
         <div className="mt-4">
-          <Panel title="System Audit Stream (last 200 events)">
+          <Panel title="Recent activity (last 200)">
             <ul className="divide-y divide-line max-h-72 overflow-y-auto">
               {audit.data.map((e) => (
                 <li key={e.id} className="py-2 text-sm flex items-center justify-between gap-2">

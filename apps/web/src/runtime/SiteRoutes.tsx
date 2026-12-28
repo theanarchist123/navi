@@ -99,7 +99,7 @@ export function SiteRoute({ preview = false }: { preview?: boolean }) {
           <Route
             path="admin/releases"
             element={
-              <SiteShell title="Releases">
+              <SiteShell title="Version history">
                 <Suspense fallback={<div className="p-8"><SkeletonLoader rows={6} /></div>}>
                   <ReleasesPage />
                 </Suspense>

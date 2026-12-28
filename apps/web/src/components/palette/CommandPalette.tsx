@@ -173,7 +173,7 @@ export function CommandPalette({ isOpen, onClose, onOpenScanner }: Props) {
         list.push({
           id: "admin-releases",
           category: "Pages",
-          title: "Releases & Rewind History",
+          title: "Version history",
           subtitle: "Publish changes, review diffs, or rollback",
           icon: History,
           action: () => {
