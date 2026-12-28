@@ -29,13 +29,13 @@ export function NewSitePage() {
   if (!session?.user.isPlatformAdmin) {
     return (
       <main className="mx-auto max-w-2xl p-6">
-        <EmptyState title="Platform administrators only" hint="Creating a site needs a platform administrator account." action={<Link className="mt-2 text-sm text-accent underline" to="/">Back to your sites</Link>} />
+        <EmptyState title="Platform administrators only" hint="Creating a site needs a platform administrator account." action={<Link className="mt-2 text-sm text-accent underline" to="/sites">Back to your sites</Link>} />
       </main>
     );
   }
   return (
     <main className="mx-auto h-full w-full max-w-3xl overflow-auto p-4 text-ink sm:p-6">
-      <Link to="/" className="text-sm font-semibold text-ink underline">Back to all sites</Link>
+      <Link to="/sites" className="text-sm font-semibold text-ink underline">Back to all sites</Link>
       <h1 className="mt-3 text-2xl font-bold tracking-tight">Create a new site</h1>
       <p className="mb-4 mt-1 text-sm text-muted">Pick a starting point. You can add or remove screens later. If anything fails, no site is created.</p>
       {started ? <ProgressView job={started} onRestart={() => setStarted(null)} /> : <CreateForm onStarted={(jobId, request) => setStarted({ jobId, request })} />}
@@ -176,7 +176,7 @@ function ProgressView({ job, onRestart }: { job: { jobId: string; request: Provi
         <div className="mt-4 flex items-center justify-between rounded-ui border border-border bg-surface p-3">
           <p className="text-sm font-medium text-ink">“{job.request.name}” is ready.</p>
           <div className="flex gap-2">
-            <Link to="/" className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-semibold text-ink">All sites</Link>
+            <Link to="/sites" className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-semibold text-ink">All sites</Link>
             <Link to={`/s/${job.request.slug}`} className="inline-flex h-9 items-center rounded-lg bg-[#FBBC04] px-3 text-sm font-semibold text-[#0F172A] hover:bg-[#F59E0B]">Open site</Link>
           </div>
         </div>

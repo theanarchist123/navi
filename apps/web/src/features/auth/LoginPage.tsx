@@ -46,7 +46,7 @@ const DEMO_PASSWORD = import.meta.env.DEV ? "opshub-dev-1" : "";
 
 /** Only same-app paths are honoured, so a crafted link cannot redirect a user off-site after login. */
 function safeReturnPath(v: unknown): string {
-  return typeof v === "string" && /^\/(?!\/)/.test(v) && !v.startsWith("/login") ? v : "/";
+  return typeof v === "string" && /^\/(?!\/)/.test(v) && !v.startsWith("/login") ? v : "/sites";
 }
 
 export function LoginPage() {

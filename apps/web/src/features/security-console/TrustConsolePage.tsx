@@ -125,7 +125,7 @@ export function TrustConsolePage() {
     <div className="min-h-full overflow-auto bg-bg p-4 text-ink sm:p-6">
       <main className="mx-auto w-full max-w-4xl">
         <div className="mb-3 flex items-center justify-between">
-          <Link to="/" className="text-sm font-semibold text-ink underline">Back to all sites</Link>
+          <Link to="/sites" className="text-sm font-semibold text-ink underline">Back to all sites</Link>
           <ThemeToggle />
         </div>
         <h1 className="text-2xl font-bold tracking-tight">Security checks</h1>

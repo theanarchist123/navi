@@ -22,16 +22,19 @@ export default defineConfig({
       manifest: {
         name: "NAVI",
         short_name: "NAVI",
-        description: "Configuration-driven industrial operations platform",
-        theme_color: "#4F46E5",
+        description: "Stock, requests, approvals and repairs for all your sites",
+        theme_color: "#0b0c0c",
         background_color: "#F8FAFC",
         display: "standalone",
+        start_url: "/sites",
         icons: [{ src: "/favicon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
       },
       workbox: {
         // App shell assets only. API responses are never cached: operational data is sensitive and
         // must not be served stale or to another user, and writes are not queued offline.
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
+        // Only the front page needs these, so people who just use the app never download them.
+        globIgnores: ["**/vendor-three*", "**/archivo*"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [],
@@ -45,6 +48,7 @@ export default defineConfig({
           if (id.includes("node_modules/@xyflow")) return "vendor-xyflow";
           if (id.includes("node_modules/recharts")) return "vendor-charts";
           if (id.includes("node_modules/lucide-react")) return "vendor-icons";
+          if (id.includes("node_modules/three")) return "vendor-three";
           if (id.includes("node_modules/react") || id.includes("node_modules/react-dom") || id.includes("node_modules/react-router-dom")) return "vendor-react";
         },
       },

@@ -23,7 +23,7 @@ function NoAccess({ slug }: { slug: string }) {
         <p className="mt-2 text-sm text-[#64748B]">
           <span className="font-mono">/w/{slug}</span> is limited to specific people. Ask its administrator to add you.
         </p>
-        <Link to="/" className="mt-6 inline-flex h-10 items-center rounded-lg bg-[#1E293B] px-4 text-sm font-medium text-white hover:bg-[#0F172A]">Back to OpsHub</Link>
+        <Link to="/sites" className="mt-6 inline-flex h-10 items-center rounded-lg bg-[#1E293B] px-4 text-sm font-medium text-white hover:bg-[#0F172A]">Back to OpsHub</Link>
       </div>
     </div>
   );

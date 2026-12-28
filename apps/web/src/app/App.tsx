@@ -7,6 +7,7 @@ import { WebsiteRoute } from "../runtime/WebsiteRenderer";
 import { useSession } from "../stores/session";
 import { EmptyState } from "../components/feedback";
 
+const LandingPage = lazy(() => import("../features/landing/LandingPage").then((m) => ({ default: m.LandingPage })));
 const HubPage = lazy(() => import("../features/hub/HubPage").then((m) => ({ default: m.HubPage })));
 const TrustConsolePage = lazy(() => import("../features/security-console/TrustConsolePage").then((m) => ({ default: m.TrustConsolePage })));
 const NewSitePage = lazy(() => import("../features/provisioning/NewSitePage").then((m) => ({ default: m.NewSitePage })));
@@ -27,8 +28,10 @@ export function AppRoutes() {
     <Suspense fallback={<div className="p-8"><SkeletonLoader rows={8} /></div>}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<RequireAuth><HubPage /></RequireAuth>} />
-        <Route path="/opshub/bolo-build" element={<Navigate to="/" replace />} />
+        {/* The front page is for everyone, signed in or not. */}
+        <Route path="/" element={<Suspense fallback={<div className="min-h-screen bg-[#dfe1df]" />}><LandingPage /></Suspense>} />
+        <Route path="/sites" element={<RequireAuth><HubPage /></RequireAuth>} />
+        <Route path="/opshub/bolo-build" element={<Navigate to="/sites" replace />} />
         <Route path="/sites/new" element={<RequireAuth><NewSitePage /></RequireAuth>} />
         <Route path="/admin/provision" element={<RequireAuth><NewSitePage /></RequireAuth>} />
         <Route path="/users" element={<RequireAuth><UsersPage /></RequireAuth>} />

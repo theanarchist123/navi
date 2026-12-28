@@ -26,7 +26,7 @@ const open = () =>
     <MemoryRouter initialEntries={["/sites/new"]}>
       <Routes>
         <Route path="/sites/new" element={<NewSitePage />} />
-        <Route path="/" element={<div>HUB</div>} />
+        <Route path="/sites" element={<div>HUB</div>} />
       </Routes>
     </MemoryRouter>,
   );

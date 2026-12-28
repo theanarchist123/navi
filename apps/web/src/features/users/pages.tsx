@@ -12,7 +12,7 @@ import { UsersPanel } from "./UsersPanel";
 
 const Page = ({ children }: { children: ReactNode }) => (
   <main className="mx-auto flex max-w-5xl flex-col gap-4 p-6">
-    <Link to="/" className="text-sm font-semibold text-ink underline">Back to all sites</Link>
+    <Link to="/sites" className="text-sm font-semibold text-ink underline">Back to all sites</Link>
     {children}
   </main>
 );

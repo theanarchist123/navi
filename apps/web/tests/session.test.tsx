@@ -30,7 +30,7 @@ const app = (initial: { pathname: string; state?: unknown }) =>
     <MemoryRouter initialEntries={[initial]}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<RequireAuth><div>HOME</div></RequireAuth>} />
+        <Route path="/sites" element={<RequireAuth><div>HOME</div></RequireAuth>} />
         <Route path="/s/:slug" element={<RequireAuth><div>SITE PAGE</div></RequireAuth>} />
       </Routes>
     </MemoryRouter>,
@@ -94,7 +94,7 @@ describe("session handling", () => {
 
   it("a lost session (refresh failed) returns the app to the anonymous state", async () => {
     useSession.setState({ status: "authenticated", session });
-    app({ pathname: "/" });
+    app({ pathname: "/sites" });
     expect(await screen.findByText("HOME")).toBeInTheDocument();
     // This is the state change the HTTP layer's failure handler makes when a refresh is refused.
     useSession.setState({ session: null, status: "anonymous" });

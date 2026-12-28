@@ -174,7 +174,7 @@ export function SiteShell({ title, children }: { title: string; children: ReactN
           }`}
         >
           <div className={`flex items-center justify-between gap-2 ${iconOnly ? "flex-col" : ""}`}>
-            <Link to="/" className="flex items-center gap-2.5 text-lg font-bold text-ink" title="All sites">
+            <Link to="/sites" className="flex items-center gap-2.5 text-lg font-bold text-ink" title="All sites">
               <img src="/navi-logo.png" alt="NAVI home" className="h-8 w-8 rounded-md object-contain" />
               {!iconOnly && "NAVI"}
             </Link>

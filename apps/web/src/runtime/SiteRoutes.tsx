@@ -46,7 +46,7 @@ export function SiteRoute({ preview = false }: { preview?: boolean }) {
   if (!membership && !active.data && !active.loading) {
     return (
       <div className="p-8">
-        <EmptyState title="Site not found" hint="You are not a member of this site, or it does not exist." action={<Link className="mt-2 text-sm text-accent underline" to="/">Back to your sites</Link>} />
+        <EmptyState title="Site not found" hint="You are not a member of this site, or it does not exist." action={<Link className="mt-2 text-sm text-accent underline" to="/sites">Back to your sites</Link>} />
       </div>
     );
   }
